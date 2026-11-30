@@ -84,32 +84,24 @@ export default async function SuperadminPreVisitsByDatePage({ searchParams }: { 
   const start = new Date(`${startDate}T00:00:00+07:00`)
   const endInclusive = new Date(`${endDate}T00:00:00+07:00`)
   const endExclusive = new Date(endInclusive.getTime() + 24 * 60 * 60 * 1000)
-  // Count with HEAD first; fetch all Circle-authorized rows in parallel chunks.
-  // This avoids sequential request latency and Supabase's 1,000-row response cap.
-  const pageSize = 500
-  const countResult = await supabase.from('pre_visits')
-    .select('previsit_id', { count: 'exact', head: true })
-    .gte('created_at', start.toISOString()).lt('created_at', endExclusive.toISOString())
-  let error: { message: string } | null = countResult.error
-  let rows: Record<string, unknown>[] = []
-  if (!error && (countResult.count ?? 0) > 0) {
-    const pages = Math.ceil((countResult.count ?? 0) / pageSize)
-    // Batch requests, rather than sending an unbounded number at once.
-    for (let batchStart = 0; batchStart < pages; batchStart += 4) {
-      const results = await Promise.all(
-        Array.from({ length: Math.min(4, pages - batchStart) }, (_, index) => {
-          const offset = (batchStart + index) * pageSize
-          return supabase.from('pre_visits').select('*')
-            .gte('created_at', start.toISOString()).lt('created_at', endExclusive.toISOString())
-            .order('created_at', { ascending: true }).order('previsit_id', { ascending: true })
-            .range(offset, offset + pageSize - 1)
-        })
-      )
-      const failed = results.find((result) => result.error)
-      if (failed?.error) { error = failed.error; rows = []; break }
-      rows.push(...results.flatMap((result) => (result.data ?? []) as Record<string, unknown>[]))
-    }
-  }
+  // Fetch a single bounded page. Avoid exact COUNT and thousands of Circle-RLS
+  // checks during SSR, which previously caused statement_timeout.
+  const pageSize = 100
+  const rawPage = typeof params.page === 'string' ? Number(params.page) : 1
+  const currentPage = Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(rawPage, 10000) : 1
+  const offset = (currentPage - 1) * pageSize
+  const result = await supabase.from('pre_visits')
+    .select('*')
+    .gte('created_at', start.toISOString())
+    .lt('created_at', endExclusive.toISOString())
+    .order('created_at', { ascending: true })
+    .order('previsit_id', { ascending: true })
+    .range(offset, offset + pageSize)
+  const error: { message: string } | null = result.error
+  const fetchedRows = (result.data ?? []) as Record<string, unknown>[]
+  const hasNext = fetchedRows.length > pageSize
+  const rows = fetchedRows.slice(0, pageSize)
+  const pageHref = (page: number) => `?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}&page=${page}`
   const rangeLabel = startDate === endDate ? startDate : `${startDate} → ${endDate}`
 
   return (
@@ -143,7 +135,7 @@ export default async function SuperadminPreVisitsByDatePage({ searchParams }: { 
 
       <section className="grid gap-3 sm:grid-cols-3">
         <article className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm"><div className="text-xs font-bold uppercase tracking-wide text-base-content/55">Selected range</div><div className="mt-1 text-xl font-black">{rangeLabel}</div></article>
-        <article className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm"><div className="text-xs font-bold uppercase tracking-wide text-base-content/55">Total pre-visits</div><div className="mt-1 text-xl font-black">{rows.length}</div></article>
+        <article className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm"><div className="text-xs font-bold uppercase tracking-wide text-base-content/55">Pre-visits on page {currentPage}</div><div className="mt-1 text-xl font-black">{rows.length}</div><div className="mt-1 text-xs text-base-content/60">Showing {rows.length ? offset + 1 : 0}–{offset + rows.length}{hasNext ? ' · More available' : ''}</div></article>
         <article className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm"><div className="text-xs font-bold uppercase tracking-wide text-base-content/55">Fields shown</div><div className="mt-1 text-xl font-black">{PREVISIT_COLUMNS.length}</div></article>
       </section>
 
@@ -152,12 +144,21 @@ export default async function SuperadminPreVisitsByDatePage({ searchParams }: { 
       ) : rows.length === 0 ? (
         <SuperadminState icon={Inbox} title="No pre-visits in this range" description="Choose another date range to review pre-visit records." />
       ) : (
-        <FilterableDataTable
-          columns={[...PREVISIT_COLUMNS]}
-          rows={rows}
-          fileName={`pre-visits-${startDate}-to-${endDate}.csv`}
-          title="All Pre-Visit fields from Supabase"
-        />
+        <div className="grid gap-3">
+          <FilterableDataTable
+            columns={[...PREVISIT_COLUMNS]}
+            rows={rows}
+            fileName={`pre-visits-${startDate}-to-${endDate}-page-${currentPage}.csv`}
+            title={`Pre-Visit records — Page ${currentPage}`}
+          />
+          <nav aria-label="Pre-visit pagination" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-300 bg-base-100 p-3">
+            <span className="text-sm text-base-content/60">Page {currentPage} · {rows.length} records · CSV exports this page only</span>
+            <div className="flex gap-2">
+              {currentPage > 1 && <Link className="dui-btn dui-btn-outline dui-btn-sm" href={pageHref(currentPage - 1)}>Previous</Link>}
+              {hasNext && <Link className="dui-btn dui-btn-primary dui-btn-sm" href={pageHref(currentPage + 1)}>Next</Link>}
+            </div>
+          </nav>
+        </div>
       )}
     </div>
   )
