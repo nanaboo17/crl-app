@@ -50,7 +50,10 @@ export default function PreVisitsPage() {
       const s = createClient()
       const { data, error } = await s.rpc('crl_agent_history_page_v1', { p_kind: 'pre_visits', p_page: page, p_search: search })
       if (!active) return
-      if (error) setError(error.message)
+      if (error) {
+        setError(error.message)
+        setRows([])
+      }
       else {
         const result = data as { rows: PreVisit[]; total: number; filteredTotal: number; ready: number; followup: number }
         setRows(result.rows ?? [])
@@ -81,9 +84,9 @@ export default function PreVisitsPage() {
       </section>
 
       <section className={styles.summaryGrid}>
-        <article className={`${styles.summaryCard} ${styles.tonePurple}`}><div className={styles.summaryIcon}><ClipboardList /></div><strong>{total}</strong><span>{tx('Customers with pre-visit', 'Pelanggan dengan pra-kunjungan')}</span></article>
-        <article className={`${styles.summaryCard} ${styles.toneGreen}`}><div className={styles.summaryIcon}><CheckCircle2 /></div><strong>{ready}</strong><span>{tx('Ready for visit', 'Siap dikunjungi')}</span></article>
-        <article className={`${styles.summaryCard} ${styles.toneYellow}`}><div className={styles.summaryIcon}><Clock3 /></div><strong>{followUp}</strong><span>{tx('Need follow-up', 'Perlu tindak lanjut')}</span></article>
+        <article className={`${styles.summaryCard} ${styles.tonePurple}`}><div className={styles.summaryIcon}><ClipboardList /></div><strong>{error ? '—' : total}</strong><span>{tx('Customers with pre-visit', 'Pelanggan dengan pra-kunjungan')}</span></article>
+        <article className={`${styles.summaryCard} ${styles.toneGreen}`}><div className={styles.summaryIcon}><CheckCircle2 /></div><strong>{error ? '—' : ready}</strong><span>{tx('Ready for visit', 'Siap dikunjungi')}</span></article>
+        <article className={`${styles.summaryCard} ${styles.toneYellow}`}><div className={styles.summaryIcon}><Clock3 /></div><strong>{error ? '—' : followUp}</strong><span>{tx('Need follow-up', 'Perlu tindak lanjut')}</span></article>
       </section>
 
       {loading && <Loading />}
@@ -91,7 +94,7 @@ export default function PreVisitsPage() {
       {!loading && !error && total === 0 && <EmptyState title={t('agent.preVisits.emptyTitle')} body={t('agent.preVisits.emptyBody')} illustration={<CrlFollowUpIllustration className="crl-illustration crl-illustration-md" />} />}
 
       <section className={styles.historyCard}>
-        <div className={styles.sectionHead}><div><span>{tx('LATEST PER CUSTOMER', 'TERBARU PER PELANGGAN')}</span><h2>{tx('Pre-Visit customers', 'Pelanggan Pra-Kunjungan')}</h2></div><p>{total} {tx('customers', 'pelanggan')}</p></div>
+        <div className={styles.sectionHead}><div><span>{tx('LATEST PER CUSTOMER', 'TERBARU PER PELANGGAN')}</span><h2>{tx('Pre-Visit customers', 'Pelanggan Pra-Kunjungan')}</h2></div><p>{error ? '—' : total} {tx('customers', 'pelanggan')}</p></div>
         {!loading && !error && total > 0 && (
           <div className="mb-5">
             <div className="relative">
