@@ -1,9 +1,9 @@
 'use client'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { Activity, CalendarCheck, ChevronDown, MapPin, TrendingUp, Users } from 'lucide-react'
 import MonthlyAssignmentDetails, { type AssignmentSelection } from './MonthlyAssignmentDetails'
-import { assignmentCount, type AssignmentMonth, type MonthlyAssignmentHistory } from './monthly-assignments'
+import { assignmentCount, assignmentCountLabel, type AssignmentMonth, type MonthlyAssignmentHistory } from './monthly-assignments'
 
 export type AgentReview = {
  agent_email:string; agent_name:string|null; attendance_days:number; no_activity_attendance_days:number; pre_visit_days:number; field_visit_days:number; pre_visit_customer_days:number; total_visits:number; visits_per_attendance_day:number|null; visits_per_field_day:number|null; target_attainment:number|null; met:number; ptp:number; missing_checkout_days:number; long_gap_days:number; first_pre_visit:string|null; first_visit:string|null; review:string;
@@ -76,7 +76,7 @@ export default function AgentProductivityReview({rows,funnel,visited,payments,lo
  const flagged=enriched.filter(r=>reasons(r).length>0)
  const reviewRows=enriched.filter(r=>reviewFilter==='all'||(reviewFilter==='flagged'?reasons(r).length>0:reasons(r).length===0))
  const header=view==='funnel'?['Agent',...assignmentMonths.map(month => month.label + (month.coverage === 'partial' ? '*' : '')), 'Pre-Visit','Visits','Unique Visit','Met','P2P','Paid']:view==='attendance'?['Agent','Attendance Days','On Time','Late','Sick','Permission','No Activity','Missing Checkout','Long Gaps >3h']:view==='productivity'?['Agent','Visits / Attendance Day','Visits / Field Day','Unique / Day','Target Attainment','Met Rate','P2P Rate','Recovery Rate']:['Agent','Status','No Activity','Missing Checkout','Long Gaps','First Pre-Visit','First Visit','GPS']
- function cells(r:typeof enriched[number]):React.ReactNode[]{
+ function cells(r:typeof enriched[number]):ReactNode[]{
   if (view === 'funnel') {
    const name = r.agent_name || r.agent_email
    const counts = assignmentMonths.map(month => {
@@ -84,8 +84,8 @@ export default function AgentProductivityReview({rows,funnel,visited,payments,lo
     if (count === null) return '—'
     if (count === 0) return fmt(count)
     return <button type="button" className="font-semibold tabular-nums text-primary underline underline-offset-2"
-      aria-label={`${name}, ${month.label}, ${fmt(count)} ${id ? 'pelanggan ditugaskan' : 'customers assigned'}`}
-      onClick={() => setAssignmentSelection({ email: r.agent_email, name, month, count, caseMonth: assignmentCaseMonth })}>{fmt(count)}</button>
+      aria-label={`${name}, ${month.label}, ${assignmentCountLabel(count, locale)}`}
+      onClick={() => setAssignmentSelection({ email: r.agent_email, name, month, count, caseMonth: assignmentCaseMonth })}>{count.toLocaleString(locale)}</button>
    })
    return [name, ...counts, fmt(r.preVisitUnique), fmt(n(r.total_visits)), fmt(r.uniqueVisit), fmt(r.uniqueMet), fmt(r.uniquePtp), fmt(r.paid)]
   }

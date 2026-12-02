@@ -40,3 +40,8 @@ export function assignmentCount(history: MonthlyAssignmentHistory | null, email:
   if (!history || month.coverage === 'unavailable') return null
   return history.agent_counts[email.trim().toLowerCase()]?.[month.key] ?? 0
 }
+
+export function assignmentCountLabel(count: number, locale: 'en' | 'id') {
+  const label = locale === 'id' ? 'pelanggan ditugaskan' : count === 1 ? 'customer assigned' : 'customers assigned'
+  return `${count.toLocaleString(locale)} ${label}`
+}

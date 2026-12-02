@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { createClient } from '@/lib/supabase-browser'
-import type { AssignmentMonth } from './monthly-assignments'
+import { assignmentCountLabel, type AssignmentMonth } from './monthly-assignments'
 
 type Receipt = {
   customer_id: string
@@ -75,7 +75,7 @@ export default function MonthlyAssignmentDetails({
         <div>
           <h3 id="monthly-assignment-title" className="text-lg font-bold">{selection.name} · {month.label}</h3>
           <p className="text-sm text-base-content/70">
-            {selection.count.toLocaleString(locale)} {id ? 'pelanggan ditugaskan' : 'customers assigned'}
+            {assignmentCountLabel(selection.count, locale)}
             {month.coverage === 'partial' && (id ? ' · Data sebagian bulan' : ' · Partial month')}
           </p>
         </div>
