@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { CalendarDays, ChevronLeft, Inbox } from 'lucide-react'
+import { CalendarDays, Inbox } from 'lucide-react'
 import { createClient } from '@/lib/supabase-server'
 import SuperadminPageHeader from '@/components/superadmin/SuperadminPageHeader'
 import SuperadminState from '@/components/superadmin/SuperadminState'
@@ -123,9 +123,7 @@ export default async function SuperadminPreVisitsByDatePage({ searchParams }: { 
           </label>
           <button className="dui-btn dui-btn-secondary" type="submit"><CalendarDays className="size-4" />View Range</button>
         </form>
-        <div className="flex flex-wrap gap-2">
-          <Link className="dui-btn dui-btn-ghost" href="/superadmin/pre-visits"><ChevronLeft className="size-4" />Change View</Link>
-        </div>
+        
       </div>
 
       <section className="grid gap-3 sm:grid-cols-3">
