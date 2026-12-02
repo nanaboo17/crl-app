@@ -4,6 +4,7 @@ import { AlertCircle, RefreshCcw, Search } from 'lucide-react'
 import { createClient } from '@/lib/supabase-server'
 import SuperadminPageHeader from '@/components/superadmin/SuperadminPageHeader'
 import SuperadminState from '@/components/superadmin/SuperadminState'
+import SuperadminPagination from '@/components/superadmin/SuperadminPagination'
 import { getLocale } from '@/lib/i18n/server'
 
 const PAGE_SIZE = 25
@@ -181,14 +182,13 @@ export default async function SuperadminReengagementPage({
               </tr>)}</tbody>
             </table>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-base-300 p-4">
-            <span className="text-xs text-base-content/60">
-              {tx('Showing', 'Menampilkan')} {(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + rows.length} {tx('of', 'dari')} {total.toLocaleString('id-ID')} · {tx('Page', 'Halaman')} {page}/{totalPages}
-            </span>
-            <div className="flex gap-2">
-              {page > 1 && <Link href={queryParams(page - 1)} className="dui-btn dui-btn-outline dui-btn-sm">{tx('Previous', 'Sebelumnya')}</Link>}
-              {page < totalPages && <Link href={queryParams(page + 1)} className="dui-btn dui-btn-primary dui-btn-sm">{tx('Next', 'Berikutnya')}</Link>}
-            </div>
+          <div className="border-t border-base-300 p-4">
+            <SuperadminPagination
+              page={page}
+              pageSize={PAGE_SIZE}
+              total={total}
+              basePath={queryParams(1).replace(/([?&])page=1$/, '')}
+            />
           </div>
         </section>
       )}
