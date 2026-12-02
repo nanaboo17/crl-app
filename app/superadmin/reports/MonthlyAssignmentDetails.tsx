@@ -7,10 +7,10 @@ import { assignmentCountLabel, type AssignmentMonth } from './monthly-assignment
 
 type Receipt = {
   customer_id: string
-  assigned_on: string
+  assigned_on: string | null
   case_month: string | null
   territory: string | null
-  transferred: boolean
+  transferred: boolean | null
 }
 
 export type AssignmentSelection = {
@@ -97,10 +97,12 @@ export default function MonthlyAssignmentDetails({
             <tbody>{receipts.map(receipt => (
               <tr key={receipt.customer_id}>
                 <td>{receipt.customer_id}</td>
-                <td>{receipt.assigned_on}</td>
+                <td>{receipt.assigned_on ?? '—'}</td>
                 <td>{receipt.case_month?.slice(0, 7) ?? '—'}</td>
                 <td>{receipt.territory ?? '—'}</td>
-                <td>{receipt.transferred ? (id ? 'Transfer masuk' : 'Transfer in') : (id ? 'Penugasan baru' : 'New assignment')}</td>
+                <td>{receipt.transferred === null
+                  ? (id ? 'Jenis tidak tercatat' : 'Type unrecorded')
+                  : receipt.transferred ? (id ? 'Transfer masuk' : 'Transfer in') : (id ? 'Penugasan baru' : 'New assignment')}</td>
               </tr>
             ))}</tbody>
           </table>

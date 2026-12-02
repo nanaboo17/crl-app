@@ -14,7 +14,8 @@ create table crl_internal.customer_assignment_events (
   region text,
   territory text,
   agent_email text,
-  previous_agent_email text
+  previous_agent_email text,
+  is_baseline boolean not null default false
 );
 
 create index customer_assignment_events_date_idx
@@ -72,10 +73,30 @@ create trigger record_customer_assignment
   after insert or update of agent_email on public.customers
   for each row execute function crl_internal.record_customer_assignment();
 
--- The legacy assignment_date can be advanced by refresh_customer_assignments.
--- Begin history at installation without inferring receipts from the current owner.
-insert into crl_internal.customer_assignment_tracking (started_on)
-values ((clock_timestamp() at time zone 'Asia/Jakarta')::date);
+-- Cases created and already assigned in the installation month establish that
+-- the current agent received them that month. The exact day and type are unknown.
+-- The trigger DDL keeps customer writes blocked until this baseline commits.
+with baseline as materialized (
+  select clock_timestamp() as captured_at
+), tracking as (
+  insert into crl_internal.customer_assignment_tracking (started_on)
+  select (b.captured_at at time zone 'Asia/Jakarta')::date
+  from baseline b
+  returning started_on
+)
+insert into crl_internal.customer_assignment_events
+  (recorded_at, crl_id, customer_id, case_month, region, territory, agent_email, is_baseline)
+select b.captured_at, c.crl_id, c.customer_id, c.case_month, upper(btrim(c.region)),
+       c.territory, lower(btrim(c.agent_email)), true
+from public.customers c
+cross join baseline b
+cross join tracking t
+where c.created_at >= (date_trunc('month', t.started_on::timestamp) at time zone 'Asia/Jakarta')
+  and c.created_at <= b.captured_at
+  and exists (
+    select 1 from public.agents a
+    where a.role = 'agent' and a.active and lower(btrim(a.email)) = lower(btrim(c.agent_email))
+  );
 
 create function public.crl_monthly_assignment_counts_v1(
   p_start_date date, p_end_date date, p_agent_email text default null,
@@ -159,7 +180,7 @@ begin
   return query
   with first_receipts as (
     select distinct on (e.customer_id)
-      e.customer_id, e.recorded_at, e.case_month, e.territory, e.previous_agent_email
+      e.customer_id, e.recorded_at, e.case_month, e.territory, e.previous_agent_email, e.is_baseline
     from crl_internal.customer_assignment_events e
     where e.agent_email = v_agent
       and e.recorded_at >= (p_month::timestamp at time zone 'Asia/Jakarta')
@@ -168,8 +189,10 @@ begin
       and (v_national or public.crl_can_access_region(e.region))
     order by e.customer_id, e.recorded_at, e.event_id
   )
-  select e.customer_id, (e.recorded_at at time zone 'Asia/Jakarta')::date, e.case_month, e.territory,
-         e.previous_agent_email is not null and e.previous_agent_email <> v_agent
+  select e.customer_id,
+         case when not e.is_baseline then (e.recorded_at at time zone 'Asia/Jakarta')::date end,
+         e.case_month, e.territory,
+         case when not e.is_baseline then e.previous_agent_email is not null and e.previous_agent_email <> v_agent end
   from first_receipts e
   order by e.recorded_at, e.customer_id
   limit 100 offset p_offset;

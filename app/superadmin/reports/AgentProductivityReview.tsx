@@ -131,8 +131,8 @@ export default function AgentProductivityReview({rows,funnel,visited,payments,lo
      ? 'Penugasan Bulanan menghitung pelanggan unik per agen berdasarkan bulan diterima (WIB), termasuk transfer masuk. Paid menghitung pembayaran setelah aktivitas.'
      : 'Monthly Assigned counts unique customers each agent received per calendar month (WIB), including transfers in. Paid counts payments after activity.'}
    {assignmentHistory && (id
-     ? ` Riwayat mulai ${assignmentHistory.started_on}. * Data sebagian bulan. — Data tidak tersedia.`
-     : ` Tracking started ${assignmentHistory.started_on}. * Partial month. — Data unavailable.`)}
+     ? ` Pencatatan mulai ${assignmentHistory.started_on}. Bulan pertama mencakup kasus yang dibuat dan sudah ditugaskan pada bulan tersebut saat pencatatan dimulai. * Data sebagian bulan. — Data tidak tersedia.`
+     : ` Tracking started ${assignmentHistory.started_on}. The first month includes cases created that month and already assigned when tracking began. * Partial month. — Data unavailable.`)}
  </p>}
  {assignmentSelection && <MonthlyAssignmentDetails selection={assignmentSelection} locale={locale}
    onClose={() => setAssignmentSelection(null)} />}
