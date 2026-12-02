@@ -34,6 +34,7 @@ type CustomerRow = {
   invoice_amount: number | null
   payment_status: string | null
   estimated_churn_date: string | null
+  suspension_date: string | null
   days_left_to_churn: number | null
   customer_status: string | null
   visit_status: string | null
@@ -73,15 +74,18 @@ function activityDates(rows: ActivityRow[]): Map<string, string> {
   return dates
 }
 
-function reengagementEntry(customer: CustomerRow, contacts: Map<string, string>, today: string): string | null {
-  const churn = customer.estimated_churn_date?.slice(0, 10)
-  if (!churn || churn.slice(0, 7) !== today.slice(0, 7)) return null
-  if (paymentBadge(customer.payment_status).state === 'paid') return null
-  // Do not match another case month's history when this customer has a CRL ID.
-  const firstContact = contacts.get(customer.crl_id)
-  if (!firstContact) return null
-  const startOfChurnMonth = `${churn.slice(0, 7)}-01`
-  const entry = firstContact > startOfChurnMonth ? firstContact : startOfChurnMonth
+function reengagementEntry(customer: CustomerRow, firstVisits: Map<string, string>, today: string): string | null {
+  const suspension = customer.suspension_date?.slice(0, 10)
+  if (!suspension || paymentBadge(customer.payment_status).state === 'paid') return null
+  // Re-Engagement begins 15 calendar days after the actual suspension date (WIB).
+  const suspensionDate = new Date(`${suspension}T00:00:00.000Z`)
+  if (Number.isNaN(suspensionDate.getTime())) return null
+  suspensionDate.setUTCDate(suspensionDate.getUTCDate() + 15)
+  const eligibleFrom = suspensionDate.toISOString().slice(0, 10)
+  // A genuine field visit in this CRL case is mandatory; Pre-Visit alone does not qualify.
+  const firstVisit = firstVisits.get(customer.crl_id)
+  if (!firstVisit) return null
+  const entry = firstVisit > eligibleFrom ? firstVisit : eligibleFrom
   return entry <= today ? entry : null
 }
 
@@ -154,7 +158,7 @@ export default function AgentCustomersPage() {
   const [activeTab, setActiveTab] = useState<'customers' | 'previsited' | 'visited' | 'reengagement'>('customers')
   const selectedInitialTab = useRef(false)
   const [todayWib, setTodayWib] = useState(() => jakartaDate())
-  const [contactDates, setContactDates] = useState<Map<string, string>>(new Map())
+  const [visitDates, setVisitDates] = useState<Map<string, string>>(new Map())
   const [preVisitedKeys, setPreVisitedKeys] = useState<Set<string>>(new Set())
   const [visitedKeys, setVisitedKeys] = useState<Set<string>>(new Set())
 
@@ -221,7 +225,7 @@ export default function AgentCustomersPage() {
         const [customerData, preVisits, visits] = await Promise.all([
           fetchBatches<CustomerRow>((from, to) =>
             supabase.from('customers')
-              .select('crl_id, customer_id, customer_name, priority_rank, phone_number, service_address, city, district, sub_district, invoice_amount, payment_status, estimated_churn_date, days_left_to_churn, customer_status, visit_status')
+              .select('crl_id, customer_id, customer_name, priority_rank, phone_number, service_address, city, district, sub_district, invoice_amount, payment_status, estimated_churn_date, suspension_date, days_left_to_churn, customer_status, visit_status')
               .eq('agent_email', email)
               .eq('actionable', true)
               .order('crl_id', { ascending: true })
@@ -247,10 +251,9 @@ export default function AgentCustomersPage() {
         setCustomers(customerData)
         setPreVisitedKeys(keys(preVisits))
         setVisitedKeys(keys(visits))
-        setContactDates(activityDates([
-          ...preVisits.map((row) => ({ crl_id: row.crl_id, customer_id: row.customer_id, activity_date: row.created_at })),
-          ...visits.map((row) => ({ crl_id: row.crl_id, customer_id: row.customer_id, activity_date: row.visit_date })),
-        ]))
+        setVisitDates(activityDates(
+          visits.map((row) => ({ crl_id: row.crl_id, customer_id: row.customer_id, activity_date: row.visit_date })),
+        ))
       } catch (cause) {
         if (!cancelled) {
           setError(cause instanceof Error ? cause.message : tx('Unable to load customers.', 'Gagal memuat pelanggan.'))
@@ -316,7 +319,7 @@ export default function AgentCustomersPage() {
   const allVisited = filtered.filter((customer) => stageOf(customer) === 'visited')
   // customers already come from the agent-assigned, actionable=true query.
   const allReengagement = filtered
-    .filter((customer) => reengagementEntry(customer, contactDates, todayWib) !== null)
+    .filter((customer) => reengagementEntry(customer, visitDates, todayWib) !== null)
     .sort((a, b) => {
       // Churn urgency is the default sorting for recovery, regardless of existing tab sort.
       if (sort === 'name') return (a.customer_name ?? '').localeCompare(b.customer_name ?? '')
@@ -554,7 +557,7 @@ export default function AgentCustomersPage() {
 
       {activeTab === 'reengagement' && !loading && (
         <div className="rounded-box border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-base-content" role="status">
-          <strong>{tx('Recovery first', 'Prioritaskan pemulihan')}</strong> · {tx('Unpaid, actionable customers previously contacted and estimated to churn this month. Sorted by nearest churn date.', 'Pelanggan belum bayar, masih actionable, sudah dihubungi, dan estimasi churn bulan ini. Diurutkan berdasarkan tanggal churn terdekat.')}
+          <strong>{tx('Recovery first', 'Prioritaskan pemulihan')}</strong> · {tx('Unpaid, actionable customers with a previous field visit, eligible from 15 days after suspension. Sorted by nearest churn date.', 'Pelanggan belum bayar, masih actionable, sudah pernah dikunjungi, dan sudah mencapai H+15 setelah suspend. Diurutkan berdasarkan tanggal churn terdekat.')}
         </div>
       )}
       {loading ? (
@@ -666,7 +669,7 @@ function CustomerSection({
         <div className="rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-10 text-center">
           <p className="font-semibold text-base-content">{t('agent.customers.emptyTitle')}</p>
           <p className="mt-1 text-sm text-base-content/60">
-            {reengagement ? 'No eligible customers for Re-Engagement this month.' : visited ? t('agent.customers.emptyVisited') : t('agent.customers.emptyPending')}
+            {reengagement ? 'No customers meet the D+15 suspension and previous-visit requirements.' : visited ? t('agent.customers.emptyVisited') : t('agent.customers.emptyPending')}
           </p>
         </div>
       )}
