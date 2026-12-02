@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CalendarDays,
   Download,
@@ -14,7 +14,8 @@ import { createClient } from '@/lib/supabase-browser'
 import { useI18n } from '@/components/providers/i18n-provider'
 import WeeklyAgentActivity from './WeeklyAgentActivity'
 import styles from './ReportPrint.module.css'
-import AgentProductivityReview from './AgentProductivityReview'
+import AgentProductivityReview, { type AgentReview } from './AgentProductivityReview'
+import { assignmentCount, assignmentMonths, type MonthlyAssignmentHistory } from './monthly-assignments'
 import dynamic from 'next/dynamic'
 import type { HistoryPoint } from '@/components/superadmin/AgentMovementMap'
 const AgentMovementMap = dynamic(() => import('@/components/superadmin/AgentMovementMap'), { ssr: false })
@@ -62,15 +63,6 @@ type VisitedCustomerCount = { agent_email: string; visited_customers: number }
 type PaymentConversion = { agent_email: string; paid_after_visit: number; paid_after_previsit: number }
 type AuthDirectoryUser = { id: string; email: string | null }
 
-type ProductivityRow = {
-  agent_email: string; agent_name: string | null; assigned_leads: number;
-  attendance_days: number; no_activity_attendance_days: number; pre_visit_days: number;
-  field_visit_days: number; pre_visit_customer_days: number; total_visits: number;
-  visits_per_attendance_day: number | null; visits_per_field_day: number | null;
-  target_attainment: number | null; met: number; ptp: number; missing_checkout_days: number;
-  long_gap_days: number; first_pre_visit: string | null; first_visit: string | null; review: string;
-}
-
 function jakartaDate() {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Jakarta',
@@ -96,14 +88,16 @@ export default function SuperadminReportsPage() {
   const [agentEmail, setAgentEmail] = useState('')
   const [agents, setAgents] = useState<AgentOption[]>([])
   const [rows, setRows] = useState<ReportRow[]>([])
-  const [productivityRows, setProductivityRows] = useState<ProductivityRow[]>([])
+  const [productivityRows, setProductivityRows] = useState<AgentReview[]>([])
   const [dailyTarget, setDailyTarget] = useState('')
   const [weeklyRows, setWeeklyRows] = useState<WeeklyReportRow[]>([])
   const [visitedCustomerRows, setVisitedCustomerRows] = useState<VisitedCustomerCount[]>([])
   const [agentFunnelRows, setAgentFunnelRows] = useState<AgentFunnelCount[]>([])
   const [attendanceBreakdown, setAttendanceBreakdown] = useState<AttendanceBreakdown[]>([])
+  const [assignmentCaseMonth, setAssignmentCaseMonth] = useState('')
+  const [assignmentHistory, setAssignmentHistory] = useState<MonthlyAssignmentHistory | null>(null)
   const [conversionRows, setConversionRows] = useState<PaymentConversion[]>([])
-  const [locationAgent, setLocationAgent] = useState<ProductivityRow | null>(null)
+  const [locationAgent, setLocationAgent] = useState<AgentReview | null>(null)
   const [locationRows, setLocationRows] = useState<HistoryPoint[]>([])
   const [locationDay, setLocationDay] = useState(today)
   const [locationLoading, setLocationLoading] = useState(false)
@@ -111,11 +105,14 @@ export default function SuperadminReportsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  const latestRequest = useRef(0)
+
   const load = useCallback(async () => {
+    const request = ++latestRequest.current
     setLoading(true)
     setError('')
 
-    const [agentResult, reportResult, weeklyResult, conversionResult, productivityResult, visitedResult, funnelResult, attendanceResult] = await Promise.all([
+    const [agentResult, reportResult, weeklyResult, conversionResult, productivityResult, visitedResult, funnelResult, attendanceResult, assignmentResult] = await Promise.all([
       supabase
         .from('agents')
         .select('email,agent_name,organization')
@@ -147,17 +144,26 @@ export default function SuperadminReportsPage() {
         p_start_date: startDate, p_end_date: endDate, p_agent_email: agentEmail || null,
       }),
       supabase.rpc('crl_report_attendance_breakdown_v1', {p_start_date:startDate,p_end_date:endDate,p_agent_email:agentEmail||null}),
+      supabase.rpc('crl_monthly_assignment_counts_v1', {
+        p_start_date: startDate,
+        p_end_date: endDate,
+        p_agent_email: agentEmail || null,
+        p_case_month: assignmentCaseMonth ? `${assignmentCaseMonth}-01` : null,
+      }),
     ])
+    if (request !== latestRequest.current) return
 
     // Keep successful report sections visible if one expensive RPC times out.
     setAgents((agentResult.data ?? []) as AgentOption[])
     setRows(reportResult.error ? [] : (reportResult.data ?? []) as ReportRow[])
     setWeeklyRows(weeklyResult.error ? [] : (weeklyResult.data ?? []) as WeeklyReportRow[])
     setConversionRows(conversionResult.error ? [] : (conversionResult.data ?? []) as PaymentConversion[])
-    setProductivityRows(productivityResult.error ? [] : (productivityResult.data ?? []) as ProductivityRow[])
+    setProductivityRows(productivityResult.error ? [] : (productivityResult.data ?? []) as AgentReview[])
     setVisitedCustomerRows(visitedResult.error ? [] : (visitedResult.data ?? []) as VisitedCustomerCount[])
     setAgentFunnelRows(funnelResult.error ? [] : (funnelResult.data ?? []) as AgentFunnelCount[])
     setAttendanceBreakdown(attendanceResult.error ? [] : (attendanceResult.data ?? []) as AttendanceBreakdown[])
+    const history = assignmentResult.error ? null : (assignmentResult.data?.[0] as MonthlyAssignmentHistory | undefined)
+    setAssignmentHistory(history ?? null)
 
     const failed = [
       agentResult.error && tx('Agent directory', 'Direktori agen'),
@@ -168,9 +174,10 @@ export default function SuperadminReportsPage() {
       visitedResult.error && tx('Visited customers', 'Pelanggan dikunjungi'),
       funnelResult.error && tx('Recovery funnel', 'Funnel pemulihan'),
       attendanceResult.error && tx('Attendance breakdown','Rincian absensi'),
+      assignmentResult.error && tx('Monthly assignments', 'Penugasan bulanan'),
     ].filter(Boolean)
     if (failed.length) {
-      console.error('Superadmin report RPC failures', { overview: reportResult.error, weekly: weeklyResult.error, productivity: productivityResult.error, conversions: conversionResult.error, visited: visitedResult.error })
+      console.error('Superadmin report RPC failures', { overview: reportResult.error, weekly: weeklyResult.error, productivity: productivityResult.error, conversions: conversionResult.error, visited: visitedResult.error, monthlyAssignments: assignmentResult.error })
       const details = [reportResult.error && `Overview: ${reportResult.error.message}`, weeklyResult.error && `Weekly: ${weeklyResult.error.message}`, productivityResult.error && `Productivity: ${productivityResult.error.message}`].filter(Boolean)
       setError(
         tx('Some report sections could not load', 'Sebagian laporan gagal dimuat') +
@@ -179,7 +186,7 @@ export default function SuperadminReportsPage() {
       )
     }
     setLoading(false)
-  }, [agentEmail, endDate, startDate, dailyTarget, supabase])
+  }, [agentEmail, assignmentCaseMonth, endDate, startDate, dailyTarget, supabase])
 
   useEffect(() => {
     void load()
@@ -238,7 +245,7 @@ export default function SuperadminReportsPage() {
 
   const conversionsByEmail = useMemo(() => new Map(conversionRows.map(r=>[r.agent_email.toLowerCase(),r])), [conversionRows])
 
-  function openLocations(agent:ProductivityRow) {
+  function openLocations(agent:AgentReview) {
     setLocationAgent(agent)
     setLocationDay(endDate > today ? today : endDate)
     setLocationRows([])
@@ -299,11 +306,22 @@ export default function SuperadminReportsPage() {
   const printX=(i:number)=>printWeeks.length===1?360:65+i*600/(printWeeks.length-1)
   const printY=(n:number)=>214-170*n/printMax
   const printLine=(key:'pv'|'visits')=>printWeeks.map((w,i)=>`${printX(i)},${printY(w[key])}`).join(' ')
+  const months = assignmentMonths(startDate, endDate, today, assignmentHistory, locale)
+  const monthlyAssignmentRows = visibleProductivityRows.map(agent => ({
+    agent,
+    counts: months.map(month => assignmentCount(assignmentHistory, agent.agent_email, month)),
+  }))
+  const assignmentsCoverage = assignmentHistory
+    ? tx(
+      `WIB calendar months. Tracking started ${assignmentHistory.started_on}. * Partial month. Blank cells indicate unavailable history.`,
+      `Bulan kalender WIB. Riwayat mulai ${assignmentHistory.started_on}. * Data sebagian bulan. Sel kosong berarti data belum tersedia.`,
+    )
+    : tx('Monthly assignment history is unavailable.', 'Riwayat penugasan bulanan tidak tersedia.')
   const exportAgentRows=visibleProductivityRows.map(r=>{
     const key=r.agent_email.toLowerCase(),fu=funnelByEmail.get(key),att=attendanceByEmail.get(key),v=visitedByEmail.get(key),pay=conversionsByEmail.get(key)
     const met=Number(fu?.unique_met||0),ptp=Number(fu?.unique_ptp||0),unique=Number(v?.visited_customers||0),paid=Number(pay?.paid_after_visit||0)+Number(pay?.paid_after_previsit||0)
     return {r,fu,att,unique,met,ptp,paid,
-      record:[r.agent_name||'',r.agent_email,r.assigned_leads,fu?.unique_previsits||0,r.total_visits,unique,met,ptp,paid,
+      record:[r.agent_name||'',r.agent_email,fu?.unique_previsits||0,r.total_visits,unique,met,ptp,paid,
       r.attendance_days,att?.on_time_days||0,att?.late_days||0,att?.sick_days||0,att?.permission_days||0,
       r.no_activity_attendance_days,r.missing_checkout_days,r.long_gap_days,
       r.visits_per_attendance_day??'',r.target_attainment??'',
@@ -311,7 +329,7 @@ export default function SuperadminReportsPage() {
       r.first_pre_visit||'',r.first_visit||'',r.review]}
   })
   function downloadCsv() {
-    const agentColumns=['Agent','Email','Monthly Assigned (case month)','Unique Pre-Visit','Total Visits','Unique Visited','Unique Met','Unique P2P','Paid After Activity','Attendance Days','On-Time Days','Late Days','Sick Days (approved)','Permission Days (approved)','No Activity Days','Missing Checkout Days','Long Gaps >3h','Visits / Attendance Day','Target Attainment %','Meeting Rate %','P2P Rate %','Recovery Rate %','First Pre-Visit Today (WIB timestamp)','First Visit Today (WIB timestamp)','Review']
+    const agentColumns=['Agent','Email','Unique Pre-Visit','Total Visits','Unique Visited','Unique Met','Unique P2P','Paid After Activity','Attendance Days','On-Time Days','Late Days','Sick Days (approved)','Permission Days (approved)','No Activity Days','Missing Checkout Days','Long Gaps >3h','Visits / Attendance Day','Target Attainment %','Meeting Rate %','P2P Rate %','Recovery Rate %','First Pre-Visit Today (WIB timestamp)','First Visit Today (WIB timestamp)','Review']
     const weeks=new Map<string,{start:string;end:string;pre:number;visits:number}>()
     for(const row of visibleWeeklyRows){const w=weeks.get(row.week_start)||{start:row.week_start,end:row.week_end,pre:0,visits:0};w.pre+=Number(row.pre_visits||0);w.visits+=Number(row.visits||0);weeks.set(row.week_start,w)}
     const weekly=[...weeks.values()].sort((a,b)=>a.start.localeCompare(b.start))
@@ -323,11 +341,15 @@ export default function SuperadminReportsPage() {
       ...portfolioInfo.map(v=>toCsv([v.group,v.title,v.value,v.description])), '',
       toCsv(['AGENT FUNNEL / ATTENDANCE / PRODUCTIVITY / REVIEW']),toCsv(agentColumns),
       ...exportAgentRows.map(x=>toCsv(x.record)), '',
+      toCsv(['MONTHLY ASSIGNED']), toCsv([assignmentsCoverage]),
+      toCsv(['Case Month', assignmentCaseMonth || 'All']),
+      toCsv(['Agent', 'Email', ...months.map(month => month.key + (month.coverage === 'partial' ? '*' : ''))]),
+      ...monthlyAssignmentRows.map(({agent, counts}) => toCsv([agent.agent_name, agent.agent_email, ...counts])), '',
       toCsv(['WEEKLY PERFORMANCE TREND']),toCsv(['Week Start (clipped)','Week End (clipped)','Pre-Visits','Visits','Visits / PV (%)']),
       ...weekly.map(w=>toCsv([w.start<startDate?startDate:w.start,w.end>endDate?endDate:w.end,w.pre,w.visits,w.pre?(w.visits/w.pre*100).toFixed(1):''])),
       '',toCsv(['WEEKLY AGENT ACTIVITY (detail)']),toCsv(['Agent','Email','Week Start','Week End','Pre-Visits','Visits']),
       ...visibleWeeklyRows.map(w=>toCsv([w.agent_name||'',w.agent_email,w.week_start<startDate?startDate:w.week_start,w.week_end>endDate?endDate:w.week_end,w.pre_visits,w.visits])),
-      '',toCsv(['Export notes','Agent Monthly Assigned follows case months covered by the selected dates; portfolio paid remains current; field activity follows selected dates.']),
+      '',toCsv(['Export notes','Monthly Assigned counts unique customers received per agent and WIB calendar month, including transfers in. Field activity follows the selected dates.']),
       toCsv(['Export notes','Total visits include repeats; distinct cases are per agent. Paid after activity is attribution, not a strict sequential funnel.'])
     ]
     const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'})
@@ -438,6 +460,10 @@ export default function SuperadminReportsPage() {
         attendanceBreakdown={visibleAttendance}
         startDate={startDate}
         endDate={endDate}
+        assignmentMonths={months}
+        assignmentHistory={assignmentHistory}
+        assignmentCaseMonth={assignmentCaseMonth}
+        onAssignmentCaseMonthChange={setAssignmentCaseMonth}
         onOpenLocations={openLocations}
       />
       <section className={styles.printReport} aria-label={tx('Printable CRL Report','Laporan CRL untuk dicetak')}>
@@ -448,9 +474,22 @@ export default function SuperadminReportsPage() {
         <h2>{tx('Performance overview','Ringkasan kinerja')}</h2>
         <div className={styles.printMetrics}>{portfolioInfo.map(k=><article key={k.group+k.title}><small>{k.group}</small><b>{k.title}</b><strong>{k.value.toLocaleString('id-ID')}</strong><span>{k.description}</span></article>)}</div>
         <h2>{tx('Agent performance and operational review','Kinerja agen dan evaluasi operasional')}</h2>
-        <p className={styles.printNote}>{tx('Agent Monthly Assigned follows customer case months in the selected reporting period. Portfolio paid remains current. Field activity and payment attribution follow selected dates. Unique cases are distinct per agent; total visits include repeat visits.','Monthly Assigned agen mengikuti case month dalam periode laporan. Status pelanggan lunas pada ringkasan portofolio merupakan kondisi terkini. Aktivitas dan atribusi pembayaran mengikuti tanggal yang dipilih; total kunjungan termasuk kunjungan ulang.')}</p>
-        <table className={styles.printTable}><thead><tr>{['Agent','Monthly Assigned','PV unique','Visits','Visit unique','Met','P2P','Paid after activity','Attend','On time','Late','Sick','Permission','No activity','Missing checkout','Gaps >3h'].map(h=><th key={h}>{h}</th>)}</tr></thead>
-          <tbody>{exportAgentRows.map(({r,fu,att,unique,met,ptp,paid})=><tr key={r.agent_email}>{[r.agent_name||r.agent_email,r.assigned_leads,fu?.unique_previsits||0,r.total_visits,unique,met,ptp,paid,r.attendance_days,att?.on_time_days||0,att?.late_days||0,att?.sick_days||0,att?.permission_days||0,r.no_activity_attendance_days,r.missing_checkout_days,r.long_gap_days].map((value,i)=><td key={i}>{value}</td>)}</tr>)}</tbody>
+        <p className={styles.printNote}>{tx('Field activity and payment attribution follow the selected dates. Total visits include repeat visits.','Aktivitas dan atribusi pembayaran mengikuti tanggal yang dipilih. Total kunjungan termasuk kunjungan ulang.')}</p>
+        <table className={styles.printTable}><thead><tr>{['Agent','PV unique','Visits','Visit unique','Met','P2P','Paid after activity','Attend','On time','Late','Sick','Permission','No activity','Missing checkout','Gaps >3h'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+          <tbody>{exportAgentRows.map(({r,fu,att,unique,met,ptp,paid})=><tr key={r.agent_email}>{[r.agent_name||r.agent_email,fu?.unique_previsits||0,r.total_visits,unique,met,ptp,paid,r.attendance_days,att?.on_time_days||0,att?.late_days||0,att?.sick_days||0,att?.permission_days||0,r.no_activity_attendance_days,r.missing_checkout_days,r.long_gap_days].map((value,i)=><td key={i}>{value}</td>)}</tr>)}</tbody>
+        </table>
+        <h2>{tx('Monthly Assigned', 'Penugasan Bulanan')}</h2>
+        <p className={styles.printNote}>{assignmentsCoverage} {assignmentCaseMonth && `Case month ${assignmentCaseMonth}.`}</p>
+        <table className={styles.printTable}>
+          <thead><tr><th>{tx('Agent', 'Agen')}</th>{months.map(month =>
+            <th key={month.key}>{month.label}{month.coverage === 'partial' ? '*' : ''}</th>
+          )}</tr></thead>
+          <tbody>{monthlyAssignmentRows.map(({agent, counts}) => (
+            <tr key={agent.agent_email}>
+              <td>{agent.agent_name || agent.agent_email}</td>
+              {counts.map((count, index) => <td key={months[index].key}>{count}</td>)}
+            </tr>
+          ))}</tbody>
         </table>
         <h2 className={styles.breakBefore}>{tx('Weekly performance trend','Tren kinerja mingguan')}</h2>
         {printWeeks.length>0&&<div className={styles.printChart}>
