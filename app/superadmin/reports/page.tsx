@@ -223,7 +223,7 @@ export default function SuperadminReportsPage() {
 
   const totals = useMemo(() => visibleRows.reduce(
     (acc, row) => ({
-      assigned: acc.assigned, // Monthly Assigned is sourced from the case-month-scoped productivity RPC below.
+      assigned: acc.assigned + Number(row.assigned_customers || 0),
       paid: acc.paid + Number(row.paid_customers || 0),
       unpaid: acc.unpaid + Number(row.unpaid_customers || 0),
       preVisits: acc.preVisits + Number(row.pre_visits || 0),
@@ -232,14 +232,6 @@ export default function SuperadminReportsPage() {
     }),
     { assigned: 0, paid: 0, unpaid: 0, preVisits: 0, visits: 0, attendance: 0 }
   ), [visibleRows])
-
-  // Match Customer Portfolio's Assigned card to the Monthly Assigned agent funnel.
-  // Both use customer.case_month within the selected reporting months and the same
-  // agent/organization filters; other portfolio metrics remain current-state.
-  const monthlyAssigned = useMemo(
-    () => visibleProductivityRows.reduce((sum, row) => sum + Number(row.assigned_leads || 0), 0),
-    [visibleProductivityRows]
-  )
 
   const visitedCustomerTotal = useMemo(() => {
     const allowed = new Set(agents.filter(a => !organization || (a.organization || '').trim() === organization).map(a => a.email.toLowerCase()))
@@ -292,7 +284,7 @@ export default function SuperadminReportsPage() {
   const attendanceByEmail=new Map(visibleAttendance.map(r=>[r.agent_email.toLowerCase(),r]))
   const visitedByEmail=new Map(visibleVisited.map(r=>[r.agent_email.toLowerCase(),r]))
   const portfolioInfo=[
-    {group:'Portfolio',title:tx('Monthly Assigned','Ditugaskan Bulanan'),value:monthlyAssigned,description:tx('Assigned CRL cases with case_month in the selected reporting months (same as Agent Productivity & Review)','Kasus CRL yang ditugaskan dengan case_month pada bulan laporan yang dipilih (sama dengan Agent Productivity & Review)')},
+    {group:'Portfolio',title:tx('Assigned','Ditugaskan'),value:totals.assigned,description:tx('Current assigned portfolio, not a historical cohort','Portofolio penugasan saat ini, bukan kohort historis')},
     {group:'Portfolio',title:tx('Unpaid','Belum bayar'),value:totals.unpaid,description:tx('Currently unpaid among assigned customers','Belum bayar dari pelanggan yang ditugaskan')},
     {group:'Recovery',title:tx('Paid portfolio','Portofolio lunas'),value:totals.paid,description:tx('Current payment status, not paid-after-visit','Status pembayaran saat ini, bukan pembayaran setelah kunjungan')},
     {group:'Field Activity',title:'Pre-Visits',value:totals.preVisits,description:tx('Recorded pre-visit submissions within period','Pengisian pre-visit selama periode')},
@@ -511,8 +503,8 @@ export default function SuperadminReportsPage() {
 
       <p className="text-xs text-base-content/50">
         {tx(
-          'Monthly Assigned uses the case months covered by the selected dates; Unpaid and Paid portfolio figures are current-state. Pre-Visit, Visit and Attendance follow the selected report dates (WIB).',
-          'Monthly Assigned mengikuti case month pada bulan dalam periode laporan; Unpaid dan Paid portfolio menunjukkan kondisi terkini. Pra-Kunjungan, Kunjungan, dan Absensi mengikuti tanggal laporan (WIB).'
+          'Customer counts show the current portfolio. Pre-Visit, Visit and Attendance counts follow the selected report period (WIB).',
+          'Jumlah pelanggan menunjukkan portofolio saat ini. Jumlah Pra-Kunjungan, Kunjungan, dan Absensi mengikuti periode laporan yang dipilih (WIB).'
         )}
       </p>
     </div>
