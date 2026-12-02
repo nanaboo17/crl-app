@@ -77,24 +77,23 @@ export default async function SuperadminReengagementPage({
     return `/superadmin/customers/reengagement?${query.toString()}`
   }
 
-  let query = supabase.from('reengagement_customers')
-    .select('crl_id,customer_id,customer_name,case_month,region,territory,city,agent_email,suspension_date,eligible_since,days_since_suspension,estimated_churn_date,days_until_churn,first_visit_at,last_visit_at,total_field_visits,priority_rank', { count: 'exact' })
-  if (region) query = query.eq('region', region)
-  if (territory) query = query.ilike('territory', `%${territory.replace(/[%_]/g, '')}%`)
-  if (agent) query = query.ilike('agent_email', `%${agent.replace(/[%_]/g, '')}%`)
-  if (search) {
-    const safe = search.replace(/[,()%_*]/g, '').trim()
-    if (safe) query = query.or(`customer_id.ilike.%${safe}%,crl_id.ilike.%${safe}%,customer_name.ilike.%${safe}%`)
-  }
+  // Pagination and counting run inside a Circle-scoped RPC. Avoid an expensive
+  // exact count over the RLS-protected join view on each page request.
+  const result = await supabase.rpc('crl_superadmin_reengagement_page_v1', {
+    p_page: page,
+    p_region: region,
+    p_territory: territory,
+    p_agent: agent,
+    p_search: search.replace(/[%_]/g, '').trim(),
+  })
+  const payload = result.data as { total?: number; rows?: EligibleRow[] } | null
+  const invalidPayload = !result.error && (!payload || !Array.isArray(payload.rows) || typeof payload.total !== 'number')
+  const loadError = result.error?.message || (invalidPayload ? 'Re-Engagement query returned an invalid response' : '')
+  const total = loadError ? 0 : (payload?.total ?? 0)
+  const rows = loadError ? [] : (payload?.rows ?? [])
 
-  const result = await query.order('days_until_churn', { ascending: true })
-    .order('crl_id', { ascending: true })
-    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
-
-  const total = result.count ?? 0
-  const rows = (result.data ?? []) as EligibleRow[]
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  if (!result.error && total > 0 && page > totalPages) redirect(queryParams(totalPages))
+  if (!loadError && total > 0 && page > totalPages) redirect(queryParams(totalPages))
 
   return (
     <main className="mx-auto grid w-full max-w-[96rem] gap-5 p-4 sm:p-6 lg:p-8">
@@ -118,11 +117,11 @@ export default async function SuperadminReengagementPage({
       <section className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-base-300 bg-base-100 p-4">
           <p className="text-xs font-semibold text-base-content/60">{tx('Eligible cases (filtered)', 'Kasus eligible (terfilter)')}</p>
-          <strong className="mt-1 block text-3xl font-black tabular-nums">{result.error ? '—' : total.toLocaleString('id-ID')}</strong>
+          <strong className="mt-1 block text-3xl font-black tabular-nums">{loadError ? '—' : total.toLocaleString('id-ID')}</strong>
         </div>
         <div className="rounded-2xl border border-base-300 bg-base-100 p-4">
           <p className="text-xs font-semibold text-base-content/60">{tx('On this page', 'Di halaman ini')}</p>
-          <strong className="mt-1 block text-3xl font-black tabular-nums">{result.error ? '—' : rows.length}</strong>
+          <strong className="mt-1 block text-3xl font-black tabular-nums">{loadError ? '—' : rows.length}</strong>
         </div>
         <div className="rounded-2xl border border-base-300 bg-base-100 p-4">
           <p className="text-xs font-semibold text-base-content/60">{tx('Eligibility rule', 'Aturan eligibility')}</p>
@@ -150,8 +149,8 @@ export default async function SuperadminReengagementPage({
           <Link href="/superadmin/customers/reengagement" className="dui-btn dui-btn-ghost">{tx('Reset', 'Reset')}</Link>
         </div>
       </form>
-      {result.error ? (
-        <SuperadminState tone="error" icon={AlertCircle} title={tx('Unable to load Re-Engagement', 'Gagal memuat Re-Engagement')} description={result.error.message} />
+      {loadError ? (
+        <SuperadminState tone="error" icon={AlertCircle} title={tx('Unable to load Re-Engagement', 'Gagal memuat Re-Engagement')} description={loadError} />
       ) : rows.length === 0 ? (
         <div className="rounded-2xl border border-base-300 bg-base-100 p-8 text-center text-sm text-base-content/60">
           {tx('No eligible customers match these filters.', 'Tidak ada pelanggan eligible sesuai filter.')}
