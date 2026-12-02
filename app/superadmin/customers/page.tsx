@@ -186,6 +186,15 @@ export default async function ManageCustomersPage({ searchParams }: { searchPara
   return <div className={styles.page}>
     <SuperadminPageHeader breadcrumbs={[{ label: t('superadmin.bc.superadmin'), href: '/superadmin' }, { label: t('superadmin.bc.customers') }]} title={t('superadmin.customers.title')} description={tx('Customers are grouped by Customer ID. Open a customer to see every CRL cycle linked to the same account.', 'Pelanggan dikelompokkan berdasarkan Customer ID. Buka pelanggan untuk melihat seluruh CRL cycle pada akun yang sama.')} actions={<>{canUploadCustomers && <Link href="/superadmin/customers/upload" className={styles.addButton}><Upload aria-hidden="true" className="size-4" />{tx('Upload Data', 'Upload Data')}</Link>}<Link href="/superadmin/customers/new" className={styles.addButton}><UserPlus aria-hidden="true" className="size-4" />{t('superadmin.customers.addCustomer')}</Link></>} />
 
+    <nav className="flex flex-wrap gap-2" aria-label={tx('Customer tabs', 'Tab pelanggan')}>
+      <span aria-current="page" className="dui-btn dui-btn-primary dui-btn-sm">
+        {tx('All Customers', 'Semua Pelanggan')}
+      </span>
+      <Link href="/superadmin/customers/reengagement" className="dui-btn dui-btn-outline dui-btn-sm">
+        Re-Engagement
+      </Link>
+    </nav>
+
     <section className={styles.hero}><div><span className={styles.heroEyebrow}>{tx('Customer journey', 'Perjalanan pelanggan')}</span><h2>{tx('One customer, multiple CRL cycles.', 'Satu pelanggan, beberapa CRL cycle.')}</h2><p>{tx('The customer list is unique by Customer ID. Each CRL record stays available inside the customer card.', 'Daftar pelanggan unik berdasarkan Customer ID. Setiap record CRL tetap tersedia di dalam kartu pelanggan.')}</p></div><div className={styles.heroScene} aria-hidden="true"><span className={styles.house}>🏡</span><span className={styles.pin}>📍</span><span className={styles.tree}>🌳</span></div></section>
 
     <section className={styles.summaryGrid}>{summaries.map(({ label, value, icon: Icon, tone }) => <article key={label} className={`${styles.summaryCard} ${styles[`tone_${tone}`]}`}><div className={styles.summaryIcon}><Icon aria-hidden="true" /></div><strong>{value.toLocaleString('id-ID')}</strong><span>{label}</span></article>)}</section>
