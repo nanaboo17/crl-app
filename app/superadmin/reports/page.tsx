@@ -556,8 +556,8 @@ export default function SuperadminReportsPage() {
 
       <p className="text-xs text-base-content/50">
         {tx(
-          'Customer counts show the current portfolio. Pre-Visit, Visit and Attendance counts follow the selected report period (WIB).',
-          'Jumlah pelanggan menunjukkan portofolio saat ini. Jumlah Pra-Kunjungan, Kunjungan, dan Absensi mengikuti periode laporan yang dipilih (WIB).'
+          'Customer Portfolio counts remain current-state. Agent Assigned MTD follows assignment dates from the first of the start month to the selected end date. Older transfers may not be reconstructed. Pre-Visit, Visit and Attendance follow report dates (WIB).',
+          'Customer Portfolio tetap menunjukkan kondisi terkini. Assigned MTD agen mengikuti tanggal assignment dari tanggal 1 bulan awal sampai tanggal akhir laporan. Transfer lama mungkin belum tercatat. Pre-Visit, Visit, dan Absensi mengikuti periode laporan (WIB).'
         )}
       </p>
     </div>
