@@ -3,15 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { createClient } from '@/lib/supabase-browser'
-import { assignmentCountLabel, type AssignmentMonth } from './monthly-assignments'
-
-type Receipt = {
-  customer_id: string
-  assigned_on: string
-  case_month: string | null
-  territory: string | null
-  transferred: boolean
-}
+import { assignmentCountLabel, type AssignmentMonth, type AssignmentReceipt } from './monthly-assignments'
 
 export type AssignmentSelection = {
   email: string
@@ -19,6 +11,7 @@ export type AssignmentSelection = {
   month: AssignmentMonth
   count: number
   caseMonth: string
+  snapshot?: AssignmentReceipt[]
 }
 
 const pageSize = 100
@@ -32,12 +25,13 @@ export default function MonthlyAssignmentDetails({
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [page, setPage] = useState(1)
-  const [receipts, setReceipts] = useState<Receipt[]>([])
+  const [receipts, setReceipts] = useState<AssignmentReceipt[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const id = locale === 'id'
   const totalPages = Math.ceil(selection.count / pageSize)
-  const { email, month, caseMonth } = selection
+  const { email, month, caseMonth, snapshot } = selection
+  const shownReceipts = snapshot?.slice((page - 1) * pageSize, page * pageSize) ?? receipts
 
   useEffect(() => {
     const element = dialog.current
@@ -45,6 +39,7 @@ export default function MonthlyAssignmentDetails({
   }, [])
 
   useEffect(() => {
+    if (snapshot) return
     const request = new AbortController()
     setLoading(true)
     setFailed(false)
@@ -57,7 +52,7 @@ export default function MonthlyAssignmentDetails({
           p_case_month: caseMonth ? `${caseMonth}-01` : null,
         }).abortSignal(request.signal)
         if (error) throw error
-        if (!request.signal.aborted) setReceipts((data ?? []) as Receipt[])
+        if (!request.signal.aborted) setReceipts((data ?? []) as AssignmentReceipt[])
       } catch {
         if (!request.signal.aborted) setFailed(true)
       } finally {
@@ -66,7 +61,7 @@ export default function MonthlyAssignmentDetails({
     }
     void loadPage()
     return () => request.abort()
-  }, [email, month.key, caseMonth, page])
+  }, [email, month.key, caseMonth, page, snapshot])
 
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="monthly-assignment-title"
@@ -82,9 +77,9 @@ export default function MonthlyAssignmentDetails({
         <button type="button" className="dui-btn dui-btn-ghost dui-btn-sm" onClick={() => dialog.current?.close()}
           aria-label={id ? 'Tutup' : 'Close'}><X size={18} /></button>
       </div>
-      {loading ? <p role="status">{id ? 'Memuat penugasan…' : 'Loading assignments…'}</p>
+      {!snapshot && loading ? <p role="status">{id ? 'Memuat penugasan…' : 'Loading assignments…'}</p>
         : failed ? <p role="alert" className="text-error">{id ? 'Rincian penugasan gagal dimuat.' : 'Assignment details could not load.'}</p>
-        : receipts.length === 0 ? <p>{id ? 'Tidak ada penugasan.' : 'No assignments found.'}</p>
+        : shownReceipts.length === 0 ? <p>{id ? 'Tidak ada penugasan.' : 'No assignments found.'}</p>
         : <div className="overflow-x-auto">
           <table className="dui-table dui-table-zebra text-xs sm:text-sm">
             <thead><tr>
@@ -94,13 +89,15 @@ export default function MonthlyAssignmentDetails({
               <th scope="col">{id ? 'Teritori' : 'Territory'}</th>
               <th scope="col">{id ? 'Jenis penugasan' : 'Assignment type'}</th>
             </tr></thead>
-            <tbody>{receipts.map(receipt => (
+            <tbody>{shownReceipts.map(receipt => (
               <tr key={receipt.customer_id}>
                 <td>{receipt.customer_id}</td>
-                <td>{receipt.assigned_on}</td>
+                <td>{receipt.assigned_on ?? '—'}</td>
                 <td>{receipt.case_month?.slice(0, 7) ?? '—'}</td>
                 <td>{receipt.territory ?? '—'}</td>
-                <td>{receipt.transferred ? (id ? 'Transfer masuk' : 'Transfer in') : (id ? 'Penugasan baru' : 'New assignment')}</td>
+                <td>{receipt.transferred === null
+                  ? (id ? 'Jenis tidak tercatat' : 'Type unrecorded')
+                  : receipt.transferred ? (id ? 'Transfer masuk' : 'Transfer in') : (id ? 'Penugasan baru' : 'New assignment')}</td>
               </tr>
             ))}</tbody>
           </table>

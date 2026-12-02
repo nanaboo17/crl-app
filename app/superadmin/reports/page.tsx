@@ -15,7 +15,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import WeeklyAgentActivity from './WeeklyAgentActivity'
 import styles from './ReportPrint.module.css'
 import AgentProductivityReview, { type AgentReview } from './AgentProductivityReview'
-import { assignmentCount, assignmentMonths, type MonthlyAssignmentHistory } from './monthly-assignments'
+import { assignmentCount, assignmentCoverageNote, assignmentMonths, loadCurrentAssignmentSnapshot, type MonthlyAssignmentHistory } from './monthly-assignments'
 import dynamic from 'next/dynamic'
 import type { HistoryPoint } from '@/components/superadmin/AgentMovementMap'
 const AgentMovementMap = dynamic(() => import('@/components/superadmin/AgentMovementMap'), { ssr: false })
@@ -153,6 +153,24 @@ export default function SuperadminReportsPage() {
     ])
     if (request !== latestRequest.current) return
 
+    let history = assignmentResult.error ? null : (assignmentResult.data?.[0] as MonthlyAssignmentHistory | undefined)
+    let monthlyAssignmentError = assignmentResult.error
+    if (assignmentResult.error?.code === 'PGRST202') {
+      const currentMonthStart = `${today.slice(0, 7)}-01`
+      monthlyAssignmentError = null
+      if (!productivityResult.error && startDate && startDate <= today && endDate >= currentMonthStart) {
+        const allowedAgents = new Set(((productivityResult.data ?? []) as AgentReview[])
+          .map(agent => agent.agent_email.trim().toLowerCase()))
+        try {
+          history = await loadCurrentAssignmentSnapshot(supabase, today, assignmentCaseMonth, allowedAgents)
+        } catch (snapshotError) {
+          monthlyAssignmentError = assignmentResult.error
+          console.error('Monthly assignment snapshot failed', snapshotError)
+        }
+      }
+    }
+    if (request !== latestRequest.current) return
+
     // Keep successful report sections visible if one expensive RPC times out.
     setAgents((agentResult.data ?? []) as AgentOption[])
     setRows(reportResult.error ? [] : (reportResult.data ?? []) as ReportRow[])
@@ -162,7 +180,6 @@ export default function SuperadminReportsPage() {
     setVisitedCustomerRows(visitedResult.error ? [] : (visitedResult.data ?? []) as VisitedCustomerCount[])
     setAgentFunnelRows(funnelResult.error ? [] : (funnelResult.data ?? []) as AgentFunnelCount[])
     setAttendanceBreakdown(attendanceResult.error ? [] : (attendanceResult.data ?? []) as AttendanceBreakdown[])
-    const history = assignmentResult.error ? null : (assignmentResult.data?.[0] as MonthlyAssignmentHistory | undefined)
     setAssignmentHistory(history ?? null)
 
     const failed = [
@@ -174,10 +191,10 @@ export default function SuperadminReportsPage() {
       visitedResult.error && tx('Visited customers', 'Pelanggan dikunjungi'),
       funnelResult.error && tx('Recovery funnel', 'Funnel pemulihan'),
       attendanceResult.error && tx('Attendance breakdown','Rincian absensi'),
-      assignmentResult.error && tx('Monthly assignments', 'Penugasan bulanan'),
+      monthlyAssignmentError && tx('Monthly assignments', 'Penugasan bulanan'),
     ].filter(Boolean)
     if (failed.length) {
-      console.error('Superadmin report RPC failures', { overview: reportResult.error, weekly: weeklyResult.error, productivity: productivityResult.error, conversions: conversionResult.error, visited: visitedResult.error, monthlyAssignments: assignmentResult.error })
+      console.error('Superadmin report RPC failures', { overview: reportResult.error, weekly: weeklyResult.error, productivity: productivityResult.error, conversions: conversionResult.error, visited: visitedResult.error, monthlyAssignments: monthlyAssignmentError })
       const details = [reportResult.error && `Overview: ${reportResult.error.message}`, weeklyResult.error && `Weekly: ${weeklyResult.error.message}`, productivityResult.error && `Productivity: ${productivityResult.error.message}`].filter(Boolean)
       setError(
         tx('Some report sections could not load', 'Sebagian laporan gagal dimuat') +
@@ -186,7 +203,7 @@ export default function SuperadminReportsPage() {
       )
     }
     setLoading(false)
-  }, [agentEmail, assignmentCaseMonth, endDate, startDate, dailyTarget, supabase])
+  }, [agentEmail, assignmentCaseMonth, endDate, startDate, dailyTarget, supabase, today])
 
   useEffect(() => {
     void load()
@@ -312,10 +329,10 @@ export default function SuperadminReportsPage() {
     counts: months.map(month => assignmentCount(assignmentHistory, agent.agent_email, month)),
   }))
   const assignmentsCoverage = assignmentHistory
-    ? tx(
-      `WIB calendar months. Tracking started ${assignmentHistory.started_on}. * Partial month. Blank cells indicate unavailable history.`,
-      `Bulan kalender WIB. Riwayat mulai ${assignmentHistory.started_on}. * Data sebagian bulan. Sel kosong berarti data belum tersedia.`,
-    )
+    ? `${assignmentCoverageNote(assignmentHistory, locale)} ${tx(
+      '* Partial month. Blank cells indicate unavailable history.',
+      '* Data sebagian bulan. Sel kosong berarti data belum tersedia.',
+    )}`
     : tx('Monthly assignment history is unavailable.', 'Riwayat penugasan bulanan tidak tersedia.')
   const exportAgentRows=visibleProductivityRows.map(r=>{
     const key=r.agent_email.toLowerCase(),fu=funnelByEmail.get(key),att=attendanceByEmail.get(key),v=visitedByEmail.get(key),pay=conversionsByEmail.get(key)
@@ -349,7 +366,7 @@ export default function SuperadminReportsPage() {
       ...weekly.map(w=>toCsv([w.start<startDate?startDate:w.start,w.end>endDate?endDate:w.end,w.pre,w.visits,w.pre?(w.visits/w.pre*100).toFixed(1):''])),
       '',toCsv(['WEEKLY AGENT ACTIVITY (detail)']),toCsv(['Agent','Email','Week Start','Week End','Pre-Visits','Visits']),
       ...visibleWeeklyRows.map(w=>toCsv([w.agent_name||'',w.agent_email,w.week_start<startDate?startDate:w.week_start,w.week_end>endDate?endDate:w.week_end,w.pre_visits,w.visits])),
-      '',toCsv(['Export notes','Monthly Assigned counts unique customers received per agent and WIB calendar month, including transfers in. Field activity follows the selected dates.']),
+      '',toCsv(['Export notes','Monthly Assigned groups unique customers by agent and WIB calendar month. Field activity follows the selected dates.']),
       toCsv(['Export notes','Total visits include repeats; distinct cases are per agent. Paid after activity is attribution, not a strict sequential funnel.'])
     ]
     const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'})

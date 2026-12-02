@@ -3,7 +3,7 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { createClient } from '@/lib/supabase-browser'
 import { Activity, CalendarCheck, ChevronDown, MapPin, TrendingUp, Users } from 'lucide-react'
 import MonthlyAssignmentDetails, { type AssignmentSelection } from './MonthlyAssignmentDetails'
-import { assignmentCount, assignmentCountLabel, type AssignmentMonth, type MonthlyAssignmentHistory } from './monthly-assignments'
+import { assignmentCount, assignmentCountLabel, assignmentCoverageNote, type AssignmentMonth, type MonthlyAssignmentHistory } from './monthly-assignments'
 
 export type AgentReview = {
  agent_email:string; agent_name:string|null; attendance_days:number; no_activity_attendance_days:number; pre_visit_days:number; field_visit_days:number; pre_visit_customer_days:number; total_visits:number; visits_per_attendance_day:number|null; visits_per_field_day:number|null; target_attainment:number|null; met:number; ptp:number; missing_checkout_days:number; long_gap_days:number; first_pre_visit:string|null; first_visit:string|null; review:string;
@@ -85,7 +85,10 @@ export default function AgentProductivityReview({rows,funnel,visited,payments,lo
     if (count === 0) return fmt(count)
     return <button type="button" className="font-semibold tabular-nums text-primary underline underline-offset-2"
       aria-label={`${name}, ${month.label}, ${assignmentCountLabel(count, locale)}`}
-      onClick={() => setAssignmentSelection({ email: r.agent_email, name, month, count, caseMonth: assignmentCaseMonth })}>{count.toLocaleString(locale)}</button>
+      onClick={() => setAssignmentSelection({
+        email: r.agent_email, name, month, count, caseMonth: assignmentCaseMonth,
+        snapshot: assignmentHistory?.snapshot?.[r.agent_email.trim().toLowerCase()],
+      })}>{count.toLocaleString(locale)}</button>
    })
    return [name, ...counts, fmt(r.preVisitUnique), fmt(n(r.total_visits)), fmt(r.uniqueVisit), fmt(r.uniqueMet), fmt(r.uniquePtp), fmt(r.paid)]
   }
@@ -130,9 +133,8 @@ export default function AgentProductivityReview({rows,funnel,visited,payments,lo
    {id
      ? 'Penugasan Bulanan menghitung pelanggan unik per agen berdasarkan bulan diterima (WIB), termasuk transfer masuk. Paid menghitung pembayaran setelah aktivitas.'
      : 'Monthly Assigned counts unique customers each agent received per calendar month (WIB), including transfers in. Paid counts payments after activity.'}
-   {assignmentHistory && (id
-     ? ` Riwayat mulai ${assignmentHistory.started_on}. * Data sebagian bulan. — Data tidak tersedia.`
-     : ` Tracking started ${assignmentHistory.started_on}. * Partial month. — Data unavailable.`)}
+   {assignmentHistory && ` ${assignmentCoverageNote(assignmentHistory, locale)}`}
+   {id ? ' * Data sebagian bulan. — Data tidak tersedia.' : ' * Partial month. — Data unavailable.'}
  </p>}
  {assignmentSelection && <MonthlyAssignmentDetails selection={assignmentSelection} locale={locale}
    onClose={() => setAssignmentSelection(null)} />}
