@@ -313,7 +313,7 @@ export default function SuperadminReportsPage() {
       r.first_pre_visit||'',r.first_visit||'',r.review]}
   })
   function downloadCsv() {
-    const agentColumns=['Agent','Email','Monthly Assigned (case month)','Unique Pre-Visit','Total Visits','Unique Visited','Unique Met','Unique P2P','Paid After Activity','Attendance Days','On-Time Days','Late Days','Sick Days (approved)','Permission Days (approved)','No Activity Days','Missing Checkout Days','Long Gaps >3h','Visits / Attendance Day','Target Attainment %','Meeting Rate %','P2P Rate %','Recovery Rate %','First Pre-Visit Today (WIB timestamp)','First Visit Today (WIB timestamp)','Review']
+    const agentColumns=['Agent','Email','Assigned MTD (assignment date)','Unique Pre-Visit','Total Visits','Unique Visited','Unique Met','Unique P2P','Paid After Activity','Attendance Days','On-Time Days','Late Days','Sick Days (approved)','Permission Days (approved)','No Activity Days','Missing Checkout Days','Long Gaps >3h','Visits / Attendance Day','Target Attainment %','Meeting Rate %','P2P Rate %','Recovery Rate %','First Pre-Visit Today (WIB timestamp)','First Visit Today (WIB timestamp)','Review']
     const weeks=new Map<string,{start:string;end:string;pre:number;visits:number}>()
     for(const row of visibleWeeklyRows){const w=weeks.get(row.week_start)||{start:row.week_start,end:row.week_end,pre:0,visits:0};w.pre+=Number(row.pre_visits||0);w.visits+=Number(row.visits||0);weeks.set(row.week_start,w)}
     const weekly=[...weeks.values()].sort((a,b)=>a.start.localeCompare(b.start))
@@ -329,7 +329,7 @@ export default function SuperadminReportsPage() {
       ...weekly.map(w=>toCsv([w.start<startDate?startDate:w.start,w.end>endDate?endDate:w.end,w.pre,w.visits,w.pre?(w.visits/w.pre*100).toFixed(1):''])),
       '',toCsv(['WEEKLY AGENT ACTIVITY (detail)']),toCsv(['Agent','Email','Week Start','Week End','Pre-Visits','Visits']),
       ...visibleWeeklyRows.map(w=>toCsv([w.agent_name||'',w.agent_email,w.week_start<startDate?startDate:w.week_start,w.week_end>endDate?endDate:w.week_end,w.pre_visits,w.visits])),
-      '',toCsv(['Export notes','Agent Monthly Assigned follows case months covered by the selected dates; portfolio paid remains current; field activity follows selected dates.']),
+      '',toCsv(['Export notes','Assigned MTD counts distinct customer CRL cases received from the 1st of the start month through the selected end date; older records are reconstructed from current assignment dates, so past transfers may be missing. Portfolio paid remains current; field activity follows selected dates.']),
       toCsv(['Export notes','Total visits include repeats; distinct cases are per agent. Paid after activity is attribution, not a strict sequential funnel.'])
     ]
     const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'})
@@ -451,8 +451,8 @@ export default function SuperadminReportsPage() {
         <h2>{tx('Performance overview','Ringkasan kinerja')}</h2>
         <div className={styles.printMetrics}>{portfolioInfo.map(k=><article key={k.group+k.title}><small>{k.group}</small><b>{k.title}</b><strong>{k.value.toLocaleString('id-ID')}</strong><span>{k.description}</span></article>)}</div>
         <h2>{tx('Agent performance and operational review','Kinerja agen dan evaluasi operasional')}</h2>
-        <p className={styles.printNote}>{tx('Agent Monthly Assigned follows customer case months in the selected reporting period. Portfolio paid remains current. Field activity and payment attribution follow selected dates. Unique cases are distinct per agent; total visits include repeat visits.','Monthly Assigned agen mengikuti case month dalam periode laporan. Status pelanggan lunas pada ringkasan portofolio merupakan kondisi terkini. Aktivitas dan atribusi pembayaran mengikuti tanggal yang dipilih; total kunjungan termasuk kunjungan ulang.')}</p>
-        <table className={styles.printTable}><thead><tr>{['Agent','Monthly Assigned','PV unique','Visits','Visit unique','Met','P2P','Paid after activity','Attend','On time','Late','Sick','Permission','No activity','Missing checkout','Gaps >3h'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+        <p className={styles.printNote}>{tx('Assigned MTD uses assignment history from the first of the start month through the selected end date, distinct per agent and CRL case. Historical records are reconstructed from current assignments; earlier transfers may be missing. Portfolio paid remains current. Activity and payment attribution follow selected dates.','Assigned MTD dihitung dari histori assignment sejak tanggal 1 bulan awal laporan sampai tanggal akhir. Data lama direkonstruksi dari assignment terkini, sehingga transfer lama mungkin belum tercatat. Portofolio lunas menunjukkan kondisi terkini; aktivitas dan pembayaran mengikuti tanggal laporan.')}</p>
+        <table className={styles.printTable}><thead><tr>{['Agent','Assigned MTD','PV unique','Visits','Visit unique','Met','P2P','Paid after activity','Attend','On time','Late','Sick','Permission','No activity','Missing checkout','Gaps >3h'].map(h=><th key={h}>{h}</th>)}</tr></thead>
           <tbody>{exportAgentRows.map(({r,fu,att,unique,met,ptp,paid})=><tr key={r.agent_email}>{[r.agent_name||r.agent_email,r.assigned_leads,fu?.unique_previsits||0,r.total_visits,unique,met,ptp,paid,r.attendance_days,att?.on_time_days||0,att?.late_days||0,att?.sick_days||0,att?.permission_days||0,r.no_activity_attendance_days,r.missing_checkout_days,r.long_gap_days].map((value,i)=><td key={i}>{value}</td>)}</tr>)}</tbody>
         </table>
         <h2 className={styles.breakBefore}>{tx('Weekly performance trend','Tren kinerja mingguan')}</h2>
@@ -503,8 +503,8 @@ export default function SuperadminReportsPage() {
 
       <p className="text-xs text-base-content/50">
         {tx(
-          'Customer counts show the current portfolio. Pre-Visit, Visit and Attendance counts follow the selected report period (WIB).',
-          'Jumlah pelanggan menunjukkan portofolio saat ini. Jumlah Pra-Kunjungan, Kunjungan, dan Absensi mengikuti periode laporan yang dipilih (WIB).'
+          'Customer Portfolio counts remain current-state. Agent Assigned MTD follows assignment dates from the first of the start month to the selected end date. Older transfers may not be reconstructed. Pre-Visit, Visit and Attendance follow report dates (WIB).',
+          'Customer Portfolio tetap menunjukkan kondisi terkini. Assigned MTD agen mengikuti tanggal assignment dari tanggal 1 bulan awal sampai tanggal akhir laporan. Transfer lama mungkin belum tercatat. Pre-Visit, Visit, dan Absensi mengikuti periode laporan (WIB).'
         )}
       </p>
     </div>
