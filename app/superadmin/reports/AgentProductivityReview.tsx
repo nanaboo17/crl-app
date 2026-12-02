@@ -59,7 +59,7 @@ export default function AgentProductivityReview({rows,funnel,visited,payments,lo
  const attendanceMap=new Map(attendanceBreakdown.map(r=>[r.agent_email.toLowerCase(),r]))
  const enriched=rows.map(r=>{const key=r.agent_email.toLowerCase();const fu=f.get(key);const pay=p.get(key);return {...r,preVisitUnique:n(fu?.unique_previsits),uniqueVisit:n(v.get(key)?.visited_customers),uniqueMet:n(fu?.unique_met),uniquePtp:n(fu?.unique_ptp),paid:n(pay?.paid_after_visit)+n(pay?.paid_after_previsit),attendanceExtra:attendanceMap.get(key)}})
  const total=(key:'preVisitUnique'|'total_visits'|'uniqueVisit'|'uniqueMet'|'uniquePtp'|'paid')=>enriched.reduce((sum,r)=>sum+n(r[key]),0)
- const assignmentLabel = id ? 'Penugasan Bulanan' : 'Monthly Assigned'
+ const assignmentLabel = id ? 'Penugasan Bulanan' : 'Assigned MTD'
  const recordedMonths = assignmentMonths.filter(month => month.coverage !== 'unavailable')
  const assignedTotal = recordedMonths.length === 0 ? null : rows.reduce((sum, row) => {
    const count = recordedMonths.reduce((subtotal, month) => subtotal + (assignmentCount(assignmentHistory, row.agent_email, month) ?? 0), 0)
@@ -132,7 +132,7 @@ export default function AgentProductivityReview({rows,funnel,visited,payments,lo
  {view === 'funnel' && <p className="text-xs text-base-content/65">
    {id
      ? 'Penugasan Bulanan menghitung pelanggan unik per agen berdasarkan bulan diterima (WIB), termasuk transfer masuk. Paid menghitung pembayaran setelah aktivitas.'
-     : 'Monthly Assigned counts unique customers each agent received per calendar month (WIB), including transfers in. Paid counts payments after activity.'}
+     : 'Assigned MTD counts unique customers each agent received per calendar month (WIB), including transfers in. Paid counts payments after activity.'}
    {assignmentHistory && ` ${assignmentCoverageNote(assignmentHistory, locale)}`}
    {id ? ' * Data sebagian bulan. — Data tidak tersedia.' : ' * Partial month. — Data unavailable.'}
  </p>}
