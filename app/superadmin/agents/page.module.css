@@ -280,3 +280,41 @@
   .mobileTop { display: grid; }
   .mobileMeta { grid-template-columns: 1fr; }
 }
+
+/* CRL dark theme — Superadmin Agents page */
+:global([data-theme='crl-dark']) .filterPanel { background:var(--color-base-100);border-color:var(--color-base-300);box-shadow:0 6px 24px #0003; }
+:global([data-theme='crl-dark']) .summaryCard { border-color:var(--color-base-300);box-shadow:0 8px 22px #0003; }
+:global([data-theme='crl-dark']) .purpleCard { background:linear-gradient(160deg,#352039,#291d32); }
+:global([data-theme='crl-dark']) .greenCard { background:linear-gradient(160deg,#20392f,#1c2928); }
+:global([data-theme='crl-dark']) .yellowCard { background:linear-gradient(160deg,#3b3023,#2c2527); }
+:global([data-theme='crl-dark']) .blueCard { background:linear-gradient(160deg,#233346,#222535); }
+:global([data-theme='crl-dark']) .summaryCard span,
+:global([data-theme='crl-dark']) .summaryCard small { color:var(--color-base-content);opacity:.74; }
+:global([data-theme='crl-dark']) .summaryCard strong { color:var(--color-base-content); }
+:global([data-theme='crl-dark']) .summaryIcon,
+:global([data-theme='crl-dark']) .summaryEmoji { background:#ffffff17;color:#e7b8ff; }
+:global([data-theme='crl-dark']) .rosterCard { border-color:var(--color-base-300);background:var(--color-base-100);box-shadow:0 12px 30px #0003; }
+:global([data-theme='crl-dark']) .sectionHeading h2 { color:var(--color-base-content); }
+:global([data-theme='crl-dark']) .rosterCount { background:var(--color-base-200);color:#f2a9e0; }
+:global([data-theme='crl-dark']) .tableCard { border-color:var(--color-base-300);background:var(--color-base-100); }
+:global([data-theme='crl-dark']) .table th { border-bottom-color:var(--color-base-300);background:var(--color-base-200);color:var(--color-base-content);opacity:.82; }
+:global([data-theme='crl-dark']) .table td { border-bottom-color:var(--color-base-300);color:var(--color-base-content); }
+:global([data-theme='crl-dark']) .table tbody tr:hover { background:var(--color-base-200); }
+:global([data-theme='crl-dark']) .agentName,
+:global([data-theme='crl-dark']) .mobileMeta strong { color:var(--color-base-content); }
+:global([data-theme='crl-dark']) .agentEmail,
+:global([data-theme='crl-dark']) .code,
+:global([data-theme='crl-dark']) .mobileMeta span { color:var(--color-base-content);opacity:.65; }
+:global([data-theme='crl-dark']) .avatar1 { background:#49315e;color:#f5e9ff; }
+:global([data-theme='crl-dark']) .avatar2 { background:#254c3f;color:#d6ffea; }
+:global([data-theme='crl-dark']) .avatar3 { background:#5a452c;color:#fff2d7; }
+:global([data-theme='crl-dark']) .avatar4 { background:#28485d;color:#e1f5ff; }
+:global([data-theme='crl-dark']) .roleBadge { background:#463058;color:#f4d9ff; }
+:global([data-theme='crl-dark']) .active { background:#1b4737;color:#9df0c1; }
+:global([data-theme='crl-dark']) .inactive { background:#562c37;color:#ffc0c8; }
+:global([data-theme='crl-dark']) .editButton,
+:global([data-theme='crl-dark']) .viewButton { background:var(--color-base-200);color:#efbaff; }
+:global([data-theme='crl-dark']) .editButton:hover,
+:global([data-theme='crl-dark']) .viewButton:hover { background:#4a2b55; }
+:global([data-theme='crl-dark']) .mobileList { border-color:var(--color-base-300);background:var(--color-base-100); }
+:global([data-theme='crl-dark']) .mobileCard { border-bottom-color:var(--color-base-300); }
