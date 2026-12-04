@@ -190,13 +190,13 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     : '/superadmin/attendance'
 
   return (
-    <div className="mx-auto grid w-full max-w-7xl gap-5 p-3 sm:gap-6 sm:p-6 lg:p-8">
+    <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-[minmax(0,1fr)] gap-5 p-3 sm:gap-6 sm:p-6 lg:p-8">
       <SuperadminPageHeader
         breadcrumbs={[{ label: 'Superadmin', href: '/superadmin' }, { label: 'Attendance' }]}
         title="Daily Attendance Monitoring"
       />
 
-      <form className="grid gap-3 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:flex sm:flex-wrap sm:items-end">
+      <form className="grid min-w-0 gap-3 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:flex sm:flex-wrap sm:items-end">
         <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">
           <span>Date</span>
           <input name="date" type="date" defaultValue={selectedDate} className="dui-input dui-input-bordered w-full sm:w-auto" />
@@ -213,7 +213,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         {selectedOrganization ? <Link href={`/superadmin/attendance?date=${encodeURIComponent(selectedDate)}`} className="dui-btn dui-btn-ghost w-full sm:w-auto">Clear organization</Link> : null}
       </form>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
         {[
           { label: 'Active agents', value: activeAgents.length, icon: Users },
           { label: 'Checked in', value: present, icon: CheckCircle2 },
@@ -224,7 +224,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           { label: 'Pre-visits', value: preVisitCount, icon: Clock3 },
           { label: 'Visits', value: visitCount, icon: CalendarDays },
         ].map(({ label, value, icon: Icon }) => (
-          <article key={label} className="rounded-2xl border border-base-300 bg-base-100 p-3 shadow-sm sm:p-4">
+          <article key={label} className="min-w-0 rounded-2xl border border-base-300 bg-base-100 p-3 shadow-sm sm:p-4">
             <Icon className="mb-2 size-5 text-primary sm:mb-3" aria-hidden="true" />
             <div className="text-xl font-black sm:text-2xl">{value}</div>
             <div className="text-xs text-base-content/60 sm:text-sm">{label}</div>
@@ -232,7 +232,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         ))}
       </section>
 
-      <section className="rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
         <div className="border-b border-base-300 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold">Agent attendance — {selectedDate}{selectedOrganization ? ` · ${selectedOrganization}` : ''}</h2><div className="flex flex-wrap gap-2"><Link href="/superadmin/attendance/weekly" className="dui-btn dui-btn-primary dui-btn-sm">Weekly Attendance</Link><Link href="/superadmin/leave" className="dui-btn dui-btn-outline dui-btn-sm">Sakit / Izin approvals</Link></div></div>
         </div>
@@ -273,7 +273,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           })}
         </div>
 
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden min-w-0 max-w-full overflow-x-auto md:block">
           <table className="dui-table w-full min-w-[1060px]">
             <thead><tr><th>Agent</th><th>Organization</th><th>Account</th><th>Pre-visits</th><th>Visits</th><th>Attendance</th><th>Check in</th><th>Check out</th><th>Photo</th></tr></thead>
             <tbody>
