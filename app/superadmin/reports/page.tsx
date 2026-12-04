@@ -98,6 +98,7 @@ export default function SuperadminReportsPage() {
   const [assignmentCaseMonth, setAssignmentCaseMonth] = useState('')
   const [assignmentHistory, setAssignmentHistory] = useState<MonthlyAssignmentHistory | null>(null)
   const [conversionRows, setConversionRows] = useState<PaymentConversion[]>([])
+  const [paymentError, setPaymentError] = useState(false)
   const [assignmentCohortRows, setAssignmentCohortRows] = useState<AssignmentCohortRow[]>([])
   const [assignmentCohortError, setAssignmentCohortError] = useState(false)
   const [locationAgent, setLocationAgent] = useState<AgentReview | null>(null)
@@ -182,6 +183,7 @@ export default function SuperadminReportsPage() {
     setRows(reportResult.error ? [] : (reportResult.data ?? []) as ReportRow[])
     setWeeklyRows(weeklyResult.error ? [] : (weeklyResult.data ?? []) as WeeklyReportRow[])
     setConversionRows(conversionResult.error ? [] : (conversionResult.data ?? []) as PaymentConversion[])
+    setPaymentError(Boolean(conversionResult.error))
     setProductivityRows(productivityResult.error ? [] : (productivityResult.data ?? []) as AgentReview[])
     setVisitedCustomerRows(visitedResult.error ? [] : (visitedResult.data ?? []) as VisitedCustomerCount[])
     setAgentFunnelRows(funnelResult.error ? [] : (funnelResult.data ?? []) as AgentFunnelCount[])
@@ -495,6 +497,7 @@ export default function SuperadminReportsPage() {
         funnel={agentFunnelRows.filter(r => !organization || agents.some(a => a.email.toLowerCase() === r.agent_email.toLowerCase() && (a.organization || '').trim() === organization))}
         visited={visitedCustomerRows.filter(r => !organization || agents.some(a => a.email.toLowerCase() === r.agent_email.toLowerCase() && (a.organization || '').trim() === organization))}
         payments={conversionRows.filter(r => !organization || agents.some(a => a.email.toLowerCase() === r.agent_email.toLowerCase() && (a.organization || '').trim() === organization))}
+        paymentError={paymentError}
         loading={loading}
         locale={locale}
         dailyTarget={dailyTarget}
