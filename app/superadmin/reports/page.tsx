@@ -61,6 +61,7 @@ type AttendanceBreakdown = {agent_email:string;on_time_days:number;late_days:num
 type AgentFunnelCount = { agent_email:string; unique_previsits:number; unique_met:number; unique_ptp:number }
 type VisitedCustomerCount = { agent_email: string; visited_customers: number }
 type PaymentConversion = { agent_email: string; paid_after_visit: number; paid_after_previsit: number }
+type AssignmentCohortRow = { agent_email: string; assigned_cases: number; paid_by_end: number; unpaid_by_end: number; payment_date_unknown: number }
 type AuthDirectoryUser = { id: string; email: string | null }
 
 function jakartaDate() {
@@ -97,6 +98,8 @@ export default function SuperadminReportsPage() {
   const [assignmentCaseMonth, setAssignmentCaseMonth] = useState('')
   const [assignmentHistory, setAssignmentHistory] = useState<MonthlyAssignmentHistory | null>(null)
   const [conversionRows, setConversionRows] = useState<PaymentConversion[]>([])
+  const [assignmentCohortRows, setAssignmentCohortRows] = useState<AssignmentCohortRow[]>([])
+  const [assignmentCohortError, setAssignmentCohortError] = useState(false)
   const [locationAgent, setLocationAgent] = useState<AgentReview | null>(null)
   const [locationRows, setLocationRows] = useState<HistoryPoint[]>([])
   const [locationDay, setLocationDay] = useState(today)
@@ -112,7 +115,7 @@ export default function SuperadminReportsPage() {
     setLoading(true)
     setError('')
 
-    const [agentResult, reportResult, weeklyResult, conversionResult, productivityResult, visitedResult, funnelResult, attendanceResult, assignmentResult] = await Promise.all([
+    const [agentResult, reportResult, weeklyResult, conversionResult, productivityResult, visitedResult, funnelResult, attendanceResult, assignmentResult, cohortResult] = await Promise.all([
       supabase
         .from('agents')
         .select('email,agent_name,organization')
@@ -150,6 +153,9 @@ export default function SuperadminReportsPage() {
         p_agent_email: agentEmail || null,
         p_case_month: assignmentCaseMonth ? `${assignmentCaseMonth}-01` : null,
       }),
+      supabase.rpc('crl_superadmin_assignment_cohort_v1', {
+        p_start_date: startDate, p_end_date: endDate, p_agent_email: agentEmail || null,
+      }),
     ])
     if (request !== latestRequest.current) return
 
@@ -180,6 +186,8 @@ export default function SuperadminReportsPage() {
     setVisitedCustomerRows(visitedResult.error ? [] : (visitedResult.data ?? []) as VisitedCustomerCount[])
     setAgentFunnelRows(funnelResult.error ? [] : (funnelResult.data ?? []) as AgentFunnelCount[])
     setAttendanceBreakdown(attendanceResult.error ? [] : (attendanceResult.data ?? []) as AttendanceBreakdown[])
+    setAssignmentCohortRows(cohortResult.error ? [] : (cohortResult.data ?? []) as AssignmentCohortRow[])
+    setAssignmentCohortError(Boolean(cohortResult.error))
     setAssignmentHistory(history ?? null)
 
     const failed = [
@@ -191,6 +199,7 @@ export default function SuperadminReportsPage() {
       visitedResult.error && tx('Visited customers', 'Pelanggan dikunjungi'),
       funnelResult.error && tx('Recovery funnel', 'Funnel pemulihan'),
       attendanceResult.error && tx('Attendance breakdown','Rincian absensi'),
+      cohortResult.error && tx('Date-range customer cohort','Kohort pelanggan sesuai tanggal'),
       monthlyAssignmentError && tx('Monthly assignments', 'Penugasan bulanan'),
     ].filter(Boolean)
     if (failed.length) {
@@ -255,6 +264,20 @@ export default function SuperadminReportsPage() {
     { assigned: 0, paid: 0, unpaid: 0, preVisits: 0, visits: 0, attendance: 0 }
   ), [visibleRows])
 
+  // Cohort counts follow the exact selected date range and same agent/organization filters.
+  const cohortTotals = useMemo(() => {
+    const allowed = new Set(agents.filter(a => !organization || (a.organization || '').trim() === organization)
+      .map(a => a.email.trim().toLowerCase()))
+    return assignmentCohortRows.reduce((acc, row) => {
+      if (!allowed.has(row.agent_email.trim().toLowerCase())) return acc
+      acc.assigned += Number(row.assigned_cases || 0)
+      acc.paid += Number(row.paid_by_end || 0)
+      acc.unpaid += Number(row.unpaid_by_end || 0)
+      acc.unknown += Number(row.payment_date_unknown || 0)
+      return acc
+    }, { assigned: 0, paid: 0, unpaid: 0, unknown: 0 })
+  }, [agents, assignmentCohortRows, organization])
+
   const visitedCustomerTotal = useMemo(() => {
     const allowed = new Set(agents.filter(a => !organization || (a.organization || '').trim() === organization).map(a => a.email.toLowerCase()))
     return visitedCustomerRows.reduce((sum, r) => sum + (allowed.has(r.agent_email.toLowerCase()) ? Number(r.visited_customers || 0) : 0), 0)
@@ -306,9 +329,10 @@ export default function SuperadminReportsPage() {
   const attendanceByEmail=new Map(visibleAttendance.map(r=>[r.agent_email.toLowerCase(),r]))
   const visitedByEmail=new Map(visibleVisited.map(r=>[r.agent_email.toLowerCase(),r]))
   const portfolioInfo=[
-    {group:'Portfolio',title:tx('Assigned','Ditugaskan'),value:totals.assigned,description:tx('Current assigned portfolio, not a historical cohort','Portofolio penugasan saat ini, bukan kohort historis')},
-    {group:'Portfolio',title:tx('Unpaid','Belum bayar'),value:totals.unpaid,description:tx('Currently unpaid among assigned customers','Belum bayar dari pelanggan yang ditugaskan')},
-    {group:'Recovery',title:tx('Paid portfolio','Portofolio lunas'),value:totals.paid,description:tx('Current payment status, not paid-after-visit','Status pembayaran saat ini, bukan pembayaran setelah kunjungan')},
+    {group:'Portfolio',title:tx('Assigned in range','Ditugaskan dalam periode'),value:assignmentCohortError?null:cohortTotals.assigned,description:tx('Unique CRL cases received by agents within the selected start/end dates','Kasus CRL unik yang diterima agen pada tanggal mulai–akhir yang dipilih')},
+    {group:'Portfolio',title:tx('Not paid by end','Belum bayar hingga akhir'),value:assignmentCohortError?null:cohortTotals.unpaid,description:tx('Assigned in range, with no confirmed paid payment by end date','Ditugaskan dalam periode, tanpa pembayaran terkonfirmasi sampai tanggal akhir')},
+    {group:'Recovery',title:tx('Paid by end','Bayar hingga akhir'),value:assignmentCohortError?null:cohortTotals.paid,description:tx('Assigned in range, with dated paid payment on or before end date','Ditugaskan dalam periode dan pembayaran lunas bertanggal sampai tanggal akhir')},
+    ...(cohortTotals.unknown > 0 && !assignmentCohortError ? [{group:'Recovery',title:tx('Payment date missing','Tanggal bayar kosong'),value:cohortTotals.unknown,description:tx('Marked paid, but payment date is missing; historical timing is unknown','Ditandai lunas, tetapi tanggal pembayaran kosong sehingga waktunya tidak dapat dipastikan')}] : []),
     {group:'Field Activity',title:'Pre-Visits',value:totals.preVisits,description:tx('Recorded pre-visit submissions within period','Pengisian pre-visit selama periode')},
     {group:'Field Activity',title:tx('Unique visited','Pelanggan dikunjungi'),value:visitedCustomerTotal,description:tx('Distinct CRL cases per agent in period','Kasus CRL unik per agen dalam periode')},
     {group:'Field Activity',title:tx('Total visits','Total kunjungan'),value:totals.visits,description:tx('Includes follow-up and repeat visits','Termasuk kunjungan ulang')},
@@ -463,7 +487,7 @@ export default function SuperadminReportsPage() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {(['Portfolio','Field Activity','Recovery','Attendance'] as const).map(group=><div key={group} className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm">
           <h2 className="mb-3 text-sm font-black">{group==='Portfolio'?tx('Customer Portfolio','Portofolio Pelanggan'):group==='Field Activity'?tx('Field Activity','Aktivitas Lapangan'):group==='Recovery'?tx('Recovery Outcome','Hasil Pemulihan'):tx('Attendance','Kehadiran')}</h2>
-          <div className="grid grid-cols-2 gap-3">{portfolioInfo.filter(k=>k.group===group).map(k=><div key={k.title} className="min-w-0 rounded-xl bg-base-200/60 p-3" title={k.description}><p className="text-xs font-semibold opacity-70">{k.title}</p><p className="mt-1 text-2xl font-black tabular-nums">{k.value.toLocaleString('id-ID')}</p><p className="mt-1 text-[11px] leading-relaxed opacity-60">{k.description}</p></div>)}</div>
+          <div className="grid grid-cols-2 gap-3">{portfolioInfo.filter(k=>k.group===group).map(k=><div key={k.title} className="min-w-0 rounded-xl bg-base-200/60 p-3" title={k.description}><p className="text-xs font-semibold opacity-70">{k.title}</p><p className="mt-1 text-2xl font-black tabular-nums">{k.value == null ? '—' : k.value.toLocaleString('id-ID')}</p><p className="mt-1 text-[11px] leading-relaxed opacity-60">{k.description}</p></div>)}</div>
         </div>)}
       </section>
       <AgentProductivityReview
@@ -489,7 +513,7 @@ export default function SuperadminReportsPage() {
           <div className={styles.printMeta}><strong>{startDate} — {endDate}</strong><span>{organization || tx('All organizations','Semua organisasi')} · {agentEmail || tx('All agents','Semua agen')}</span><span>{tx('Reporting time zone','Zona waktu pelaporan')}: WIB (UTC+7)</span></div>
         </header>
         <h2>{tx('Performance overview','Ringkasan kinerja')}</h2>
-        <div className={styles.printMetrics}>{portfolioInfo.map(k=><article key={k.group+k.title}><small>{k.group}</small><b>{k.title}</b><strong>{k.value.toLocaleString('id-ID')}</strong><span>{k.description}</span></article>)}</div>
+        <div className={styles.printMetrics}>{portfolioInfo.map(k=><article key={k.group+k.title}><small>{k.group}</small><b>{k.title}</b><strong>{k.value == null ? '—' : k.value.toLocaleString('id-ID')}</strong><span>{k.description}</span></article>)}</div>
         <h2>{tx('Agent performance and operational review','Kinerja agen dan evaluasi operasional')}</h2>
         <p className={styles.printNote}>{tx('Field activity and payment attribution follow the selected dates. Total visits include repeat visits.','Aktivitas dan atribusi pembayaran mengikuti tanggal yang dipilih. Total kunjungan termasuk kunjungan ulang.')}</p>
         <table className={styles.printTable}><thead><tr>{['Agent','PV unique','Visits','Visit unique','Met','P2P','Paid after activity','Attend','On time','Late','Sick','Permission','No activity','Missing checkout','Gaps >3h'].map(h=><th key={h}>{h}</th>)}</tr></thead>
@@ -556,8 +580,8 @@ export default function SuperadminReportsPage() {
 
       <p className="text-xs text-base-content/50">
         {tx(
-          'Customer Portfolio counts remain current-state. Agent Assigned MTD follows assignment dates from the first of the start month to the selected end date. Older transfers may not be reconstructed. Pre-Visit, Visit and Attendance follow report dates (WIB).',
-          'Customer Portfolio tetap menunjukkan kondisi terkini. Assigned MTD agen mengikuti tanggal assignment dari tanggal 1 bulan awal sampai tanggal akhir laporan. Transfer lama mungkin belum tercatat. Pre-Visit, Visit, dan Absensi mengikuti periode laporan (WIB).'
+          'Portfolio cards show the cohort assigned within the selected dates. Paid is verified through the end date; undated payments are displayed separately. Older transfer history may be incomplete. Field activity and attendance also follow selected dates (WIB).',
+          'Kartu portofolio menampilkan customer yang ditugaskan pada rentang tanggal dipilih. Pembayaran diverifikasi sampai tanggal akhir; pembayaran tanpa tanggal ditampilkan terpisah. Riwayat transfer lama bisa tidak lengkap. Aktivitas dan absensi mengikuti tanggal laporan (WIB).'
         )}
       </p>
     </div>
