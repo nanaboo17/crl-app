@@ -60,7 +60,7 @@ type ReportRow = {
 type AttendanceBreakdown = {agent_email:string;on_time_days:number;late_days:number;sick_days:number;permission_days:number}
 type AgentFunnelCount = { agent_email:string; unique_previsits:number; unique_met:number; unique_ptp:number }
 type VisitedCustomerCount = { agent_email: string; visited_customers: number }
-type PaymentConversion = { agent_email: string; paid_after_visit: number; paid_after_previsit: number }
+type PaymentConversion = { agent_email: string; paid_after_visit: number; paid_after_previsit: number; paid_invoice_amount: number | string }
 type AssignmentCohortRow = { agent_email: string; assigned_cases: number; paid_by_end: number; unpaid_by_end: number; payment_date_unknown: number }
 type AuthDirectoryUser = { id: string; email: string | null }
 
@@ -132,7 +132,7 @@ export default function SuperadminReportsPage() {
         p_end_date: endDate,
         p_agent_email: agentEmail || null,
       }),
-      supabase.rpc('crl_circle_report_payment_conversions_v2', {
+      supabase.rpc('crl_circle_report_payment_conversions_v3', {
         p_start_date: startDate, p_end_date: endDate, p_agent_email: agentEmail || null,
       }),
       supabase.rpc('get_superadmin_agent_productivity', {
@@ -361,8 +361,8 @@ export default function SuperadminReportsPage() {
   const exportAgentRows=visibleProductivityRows.map(r=>{
     const key=r.agent_email.toLowerCase(),fu=funnelByEmail.get(key),att=attendanceByEmail.get(key),v=visitedByEmail.get(key),pay=conversionsByEmail.get(key)
     const met=Number(fu?.unique_met||0),ptp=Number(fu?.unique_ptp||0),unique=Number(v?.visited_customers||0),paid=Number(pay?.paid_after_visit||0)+Number(pay?.paid_after_previsit||0)
-    return {r,fu,att,unique,met,ptp,paid,
-      record:[r.agent_name||'',r.agent_email,fu?.unique_previsits||0,r.total_visits,unique,met,ptp,paid,
+    return {r,fu,att,unique,met,ptp,paid,paidInvoiceAmount:Number(pay?.paid_invoice_amount||0),
+      record:[r.agent_name||'',r.agent_email,fu?.unique_previsits||0,r.total_visits,unique,met,ptp,paid,Number(pay?.paid_invoice_amount||0),
       r.attendance_days,att?.on_time_days||0,att?.late_days||0,att?.sick_days||0,att?.permission_days||0,
       r.no_activity_attendance_days,r.missing_checkout_days,r.long_gap_days,
       r.visits_per_attendance_day??'',r.target_attainment??'',
@@ -370,7 +370,7 @@ export default function SuperadminReportsPage() {
       r.first_pre_visit||'',r.first_visit||'',r.review]}
   })
   function downloadCsv() {
-    const agentColumns=['Agent','Email','Unique Pre-Visit','Total Visits','Unique Visited','Unique Met','Unique P2P','Paid After Activity','Attendance Days','On-Time Days','Late Days','Sick Days (approved)','Permission Days (approved)','No Activity Days','Missing Checkout Days','Long Gaps >3h','Visits / Attendance Day','Target Attainment %','Meeting Rate %','P2P Rate %','Recovery Rate %','First Pre-Visit Today (WIB timestamp)','First Visit Today (WIB timestamp)','Review']
+    const agentColumns=['Agent','Email','Unique Pre-Visit','Total Visits','Unique Visited','Unique Met','Unique P2P','Paid After Activity','Total Paid Outstanding (Invoice Proxy, IDR)','Attendance Days','On-Time Days','Late Days','Sick Days (approved)','Permission Days (approved)','No Activity Days','Missing Checkout Days','Long Gaps >3h','Visits / Attendance Day','Target Attainment %','Meeting Rate %','P2P Rate %','Recovery Rate %','First Pre-Visit Today (WIB timestamp)','First Visit Today (WIB timestamp)','Review']
     const weeks=new Map<string,{start:string;end:string;pre:number;visits:number}>()
     for(const row of visibleWeeklyRows){const w=weeks.get(row.week_start)||{start:row.week_start,end:row.week_end,pre:0,visits:0};w.pre+=Number(row.pre_visits||0);w.visits+=Number(row.visits||0);weeks.set(row.week_start,w)}
     const weekly=[...weeks.values()].sort((a,b)=>a.start.localeCompare(b.start))
@@ -516,8 +516,8 @@ export default function SuperadminReportsPage() {
         <div className={styles.printMetrics}>{portfolioInfo.map(k=><article key={k.group+k.title}><small>{k.group}</small><b>{k.title}</b><strong>{k.value == null ? '—' : k.value.toLocaleString('id-ID')}</strong><span>{k.description}</span></article>)}</div>
         <h2>{tx('Agent performance and operational review','Kinerja agen dan evaluasi operasional')}</h2>
         <p className={styles.printNote}>{tx('Field activity and payment attribution follow the selected dates. Total visits include repeat visits.','Aktivitas dan atribusi pembayaran mengikuti tanggal yang dipilih. Total kunjungan termasuk kunjungan ulang.')}</p>
-        <table className={styles.printTable}><thead><tr>{['Agent','PV unique','Visits','Visit unique','Met','P2P','Paid after activity','Attend','On time','Late','Sick','Permission','No activity','Missing checkout','Gaps >3h'].map(h=><th key={h}>{h}</th>)}</tr></thead>
-          <tbody>{exportAgentRows.map(({r,fu,att,unique,met,ptp,paid})=><tr key={r.agent_email}>{[r.agent_name||r.agent_email,fu?.unique_previsits||0,r.total_visits,unique,met,ptp,paid,r.attendance_days,att?.on_time_days||0,att?.late_days||0,att?.sick_days||0,att?.permission_days||0,r.no_activity_attendance_days,r.missing_checkout_days,r.long_gap_days].map((value,i)=><td key={i}>{value}</td>)}</tr>)}</tbody>
+        <table className={styles.printTable}><thead><tr>{['Agent','PV unique','Visits','Visit unique','Met','P2P','Paid after activity','Paid Invoice (IDR)','Attend','On time','Late','Sick','Permission','No activity','Missing checkout','Gaps >3h'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+          <tbody>{exportAgentRows.map(({r,fu,att,unique,met,ptp,paid,paidInvoiceAmount})=><tr key={r.agent_email}>{[r.agent_name||r.agent_email,fu?.unique_previsits||0,r.total_visits,unique,met,ptp,paid,paidInvoiceAmount,r.attendance_days,att?.on_time_days||0,att?.late_days||0,att?.sick_days||0,att?.permission_days||0,r.no_activity_attendance_days,r.missing_checkout_days,r.long_gap_days].map((value,i)=><td key={i}>{value}</td>)}</tr>)}</tbody>
         </table>
         <h2>{tx('Monthly Assigned', 'Penugasan Bulanan')}</h2>
         <p className={styles.printNote}>{assignmentsCoverage} {assignmentCaseMonth && `Case month ${assignmentCaseMonth}.`}</p>
