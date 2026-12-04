@@ -12,14 +12,14 @@ type Funnel = { agent_email:string; unique_previsits:number; unique_met:number; 
 type Visited = { agent_email:string; visited_customers:number }
 type Payment = { agent_email:string; paid_after_visit:number; paid_after_previsit:number; paid_invoice_amount?:number|string }
 type AttendanceBreakdown={agent_email:string;on_time_days:number;late_days:number;sick_days:number;permission_days:number}
-type Props = {attendanceBreakdown?:AttendanceBreakdown[];rows:AgentReview[]; funnel:Funnel[]; visited:Visited[]; payments:Payment[]; loading:boolean; locale:'en'|'id'; onOpenLocations:(agent:AgentReview)=>void; dailyTarget:string; startDate:string; endDate:string;
+type Props = {attendanceBreakdown?:AttendanceBreakdown[];rows:AgentReview[]; funnel:Funnel[]; visited:Visited[]; payments:Payment[]; paymentError?:boolean; loading:boolean; locale:'en'|'id'; onOpenLocations:(agent:AgentReview)=>void; dailyTarget:string; startDate:string; endDate:string;
  assignmentMonths: AssignmentMonth[]; assignmentHistory: MonthlyAssignmentHistory | null;
  assignmentCaseMonth: string; onAssignmentCaseMonthChange: (month: string) => void;
 }
 const n=(x:unknown)=>Number(x||0)
 const fmt=(x:number)=>x.toLocaleString('id-ID')
 const pct=(a:number,b:number)=>b>0?`${(100*a/b).toFixed(1)}%`:'—'
-export default function AgentProductivityReview({rows,funnel,visited,payments,loading,locale,onOpenLocations,dailyTarget,startDate,endDate,assignmentMonths,assignmentHistory,assignmentCaseMonth,onAssignmentCaseMonthChange,attendanceBreakdown=[]}:Props){
+export default function AgentProductivityReview({rows,funnel,visited,payments,paymentError=false,loading,locale,onOpenLocations,dailyTarget,startDate,endDate,assignmentMonths,assignmentHistory,assignmentCaseMonth,onAssignmentCaseMonthChange,attendanceBreakdown=[]}:Props){
  const id=locale==='id'
  const [view,setView]=useState<'funnel'|'attendance'|'productivity'|'review'>('funnel')
  const [expanded,setExpanded]=useState<string|null>(null)
