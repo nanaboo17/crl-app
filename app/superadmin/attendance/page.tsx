@@ -248,11 +248,11 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                     <div className="break-all text-xs text-base-content/50">{row.email}</div>
                     <div className="mt-1 text-xs text-base-content/60">{row.organization || 'No organization'}</div>
                   </div>
-                  <span className={`dui-badge shrink-0 ${row.present ? 'dui-badge-success' : 'dui-badge-ghost'}`}>{row.absenceLabel}</span>
+                  <span className={`dui-badge inline-flex h-auto min-h-7 w-max shrink-0 whitespace-nowrap px-3 py-1 leading-tight ${row.present ? 'dui-badge-success' : 'dui-badge-ghost'}`}>{row.absenceLabel}</span>
                 </div>
 
                 <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-xl bg-base-200/60 p-3"><div className="text-xs text-base-content/50">Check In</div><div className="font-bold">{jakartaTime(row.checkInAt)}</div>{statusLabel ? <span className={`dui-badge dui-badge-sm mt-1 ${attendanceStatusBadgeClass(row.checkInStatus)}`}>{statusLabel}</span> : null}</div>
+                  <div className="rounded-xl bg-base-200/60 p-3"><div className="text-xs text-base-content/50">Check In</div><div className="font-bold">{jakartaTime(row.checkInAt)}</div>{statusLabel ? <span className={`dui-badge dui-badge-sm mt-1 inline-flex h-auto min-h-6 w-max whitespace-nowrap px-2.5 py-1 leading-tight ${attendanceStatusBadgeClass(row.checkInStatus)}`}>{statusLabel}</span> : null}</div>
                   <div className="rounded-xl bg-base-200/60 p-3"><div className="text-xs text-base-content/50">Check Out</div><div className="font-bold">{jakartaTime(row.checkOutAt)}</div></div>
                   <div className="rounded-xl bg-base-200/60 p-3"><div className="text-xs text-base-content/50">Pre-visits</div><div className="font-bold">{row.preVisits}</div></div>
                   <div className="rounded-xl bg-base-200/60 p-3"><div className="text-xs text-base-content/50">Visits</div><div className="font-bold">{row.visits}</div></div>
@@ -274,7 +274,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         </div>
 
         <div className="hidden overflow-x-auto md:block">
-          <table className="dui-table">
+          <table className="dui-table w-full min-w-[1060px]">
             <thead><tr><th>Agent</th><th>Organization</th><th>Account</th><th>Pre-visits</th><th>Visits</th><th>Attendance</th><th>Check in</th><th>Check out</th><th>Photo</th></tr></thead>
             <tbody>
               {filteredRows.map((row) => {
@@ -286,8 +286,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                     <td>{row.active ? 'Active' : 'Inactive'}</td>
                     <td>{row.preVisits}</td>
                     <td>{row.visits}</td>
-                    <td><span className={`dui-badge ${row.present ? 'dui-badge-success' : 'dui-badge-ghost'}`}>{row.present ? 'Checked In' : 'Not Checked In'}</span></td>
-                    <td className="whitespace-nowrap font-semibold">{jakartaTime(row.checkInAt)}{statusLabel ? <div className="mt-1"><span className={`dui-badge dui-badge-sm ${attendanceStatusBadgeClass(row.checkInStatus)}`}>{statusLabel}</span></div> : null}</td>
+                    <td className="min-w-36 whitespace-nowrap"><span className={`dui-badge inline-flex h-auto min-h-7 w-max max-w-none whitespace-nowrap px-3 py-1 leading-tight ${row.present ? 'dui-badge-success' : 'dui-badge-ghost'}`}>{row.present ? 'Checked In' : 'Not Checked In'}</span></td>
+                    <td className="whitespace-nowrap font-semibold">{jakartaTime(row.checkInAt)}{statusLabel ? <div className="mt-1"><span className={`dui-badge dui-badge-sm inline-flex h-auto min-h-6 w-max whitespace-nowrap px-2.5 py-1 leading-tight ${attendanceStatusBadgeClass(row.checkInStatus)}`}>{statusLabel}</span></div> : null}</td>
                     <td className="whitespace-nowrap font-semibold">{jakartaTime(row.checkOutAt)}</td>
                     <td>
                       {row.attendancePhoto ? (
