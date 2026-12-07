@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeftRight, Camera, CheckCircle2, ClipboardCheck, FileImage, Phone, Save, ShieldAlert, Wrench } from 'lucide-react'
 import crlForm from '@/app/agent/customers/[customerId]/pre-visit/page.module.css'
+import D3PhotoCapture from '@/components/d3/D3PhotoCapture'
 
 type Stage = 'remote' | 'field'
 type Question = { id: string; section: string; label: string; kind?: 'select' | 'text' | 'number' | 'date' | 'file'; options?: string[]; required?: boolean }
@@ -447,13 +448,11 @@ function D3FieldWizard({
 
    {photoLabel&&<div className="space-y-4" key={photoLabel}>
     <div><p className="text-xs font-bold text-primary">Photo {photoIndex+1} of {evidenceLabels.length}</p><h2 className="mt-1 text-lg font-bold">{photoLabel} <span className="text-error">*</span></h2><p className="mt-1 text-xs text-base-content/60">Upload or capture one evidence photo to proceed.</p></div>
-    <input type="file" accept="image/*" capture="environment" disabled={disabled} className="dui-file-input dui-file-input-bordered w-full"
-     onChange={event=>{
-      const file=event.target.files?.[0]||null
-      onEvidence(photoLabel,file)
-      setStepError('')
-      if(file)setStep(i=>Math.min(i+1,totalSteps-1))
-     }}/>
+    <D3PhotoCapture label={photoLabel} disabled={disabled} onPhoto={file=>{
+     onEvidence(photoLabel,file)
+     setStepError('')
+     setStep(i=>Math.min(i+1,totalSteps-1))
+    }}/>
     {photoPreviews[customer.id+'::'+photoLabel]&&<img src={photoPreviews[customer.id+'::'+photoLabel]} alt={'Evidence '+photoLabel} className="max-h-56 w-full rounded-xl object-contain"/>}
     {customer.evidence[photoLabel]&&<p className="text-xs text-success">Selected: {customer.evidence[photoLabel]}</p>}
    </div>}
