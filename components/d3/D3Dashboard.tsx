@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useD3Translation } from '@/components/d3/useD3Translation'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Activity, ArrowRight, Building2, CheckCircle2, ClipboardCheck,
@@ -47,6 +48,7 @@ function displayStatus(c:Case){
 }
 
 export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
+ const {tr}=useD3Translation()
  const root='/d3/'+role
  const [cases,setCases]=useState<Case[]>([])
  const [loaded,setLoaded]=useState(false)
@@ -99,8 +101,8 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
    <div className="relative flex flex-wrap items-start justify-between gap-4">
     <div>
      <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.16em] text-violet-100"><Sparkles size={15}/> D+3 Installation QA</p>
-     <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Installation Quality Dashboard</h1>
-     <p className="mt-2 max-w-xl text-sm text-violet-50">Monitor the customer journey from Remote Survey to Field Verification, issue resolution and final QA.</p>
+     <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">{tr("Installation Quality Dashboard")}</h1>
+     <p className="mt-2 max-w-xl text-sm text-violet-50">{tr("Monitor the customer journey from Remote Survey to Field Verification, issue resolution and final QA.")}</p>
     </div>
     <span className="rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-bold">STAGING · Session data</span>
    </div>
@@ -118,18 +120,18 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
   </div>
 
   <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="D+3 key performance indicators">
-   {stats.map(({label,value,href,icon:Icon,tone,note})=><Link key={label} href={href} className="group rounded-2xl border border-primary/10 bg-base-100 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+   {stats.map(({label,value,href,icon:Icon,tone,note})=><Link key={tr(label)} href={href} className="group rounded-2xl border border-primary/10 bg-base-100 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
     <div className="flex items-start justify-between gap-2"><span className={'grid h-9 w-9 place-items-center rounded-xl '+tone}><Icon size={19}/></span><ArrowRight size={15} className="text-base-content/30 transition group-hover:translate-x-1 group-hover:text-primary"/></div>
     <p className="mt-3 text-2xl font-extrabold tabular-nums">{loaded?value.toLocaleString('id-ID'):'—'}</p>
-    <p className="mt-1 text-sm font-bold">{label}</p><p className="mt-1 text-xs text-base-content/55">{note}</p>
+    <p className="mt-1 text-sm font-bold">{label}</p><p className="mt-1 text-xs text-base-content/55">{tr(note)}</p>
    </Link>)}
   </section>
 
   <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
    <section className="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
     <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="flex items-center gap-2 text-lg font-bold"><TrendingUp size={19} className="text-primary"/> Installation QA funnel</h2><p className="mt-1 text-xs text-base-content/60">Track completion at each stage of the D+3 process.</p></div><span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{countPct(verified,total)}% verified</span></div>
-    <div className="mt-5 space-y-4">{funnel.map((f,i)=><div key={f.label}>
-     <div className="mb-1.5 flex items-center justify-between gap-3 text-sm"><div><span className="font-semibold">{i+1}. {f.label}</span><span className="ml-2 text-xs text-base-content/50">{f.description}</span></div><strong className="tabular-nums">{f.value}</strong></div>
+    <div className="mt-5 space-y-4">{funnel.map((f,i)=><div key={tr(f.label)}>
+     <div className="mb-1.5 flex items-center justify-between gap-3 text-sm"><div><span className="font-semibold">{i+1}. {f.label}</span><span className="ml-2 text-xs text-base-content/50">{tr(f.description)}</span></div><strong className="tabular-nums">{f.value}</strong></div>
      <div className="h-2.5 overflow-hidden rounded-full bg-base-200"><div className={'h-full rounded-full transition-all '+f.tone} style={{width:countPct(f.value,total)+'%'}}/></div>
     </div>)}</div>
     <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl bg-primary/5 p-3 text-center">
@@ -158,15 +160,15 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
     <div className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-lg font-bold"><Clock3 size={18} className="text-primary"/> Needs attention</h2><Link href={root+'/customers'} className="text-xs font-bold text-primary">All customers</Link></div>
     <div className="mt-4 space-y-2">{attention.length?attention.map(c=><Link href={root+'/customers?case='+encodeURIComponent(c.id)} key={c.id} className="flex items-center justify-between gap-3 rounded-xl border border-base-200 px-3 py-3 transition hover:bg-primary/5">
      <div className="min-w-0"><p className="truncate text-sm font-bold">{c.customer}</p><p className="text-xs text-base-content/55">{c.account} · {c.region}</p></div>
-     <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">{displayStatus(c)}</span>
-    </Link>):<p className="rounded-xl bg-base-200/50 p-4 text-sm text-base-content/60">No customers need attention in this scope.</p>}</div>
+     <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">{tr(displayStatus(c))}</span>
+    </Link>):<p className="rounded-xl bg-base-200/50 p-4 text-sm text-base-content/60">{tr("No customers need attention in this scope.")}</p>}</div>
    </section>
    <section className="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
     <h2 className="flex items-center gap-2 text-lg font-bold"><Activity size={18} className="text-primary"/> Recent activity</h2><p className="mt-1 text-xs text-base-content/60">Latest saved actions in this browser session.</p>
     <div className="mt-4 space-y-3">{recent.length?recent.map(e=><div key={e.id} className="flex gap-3 border-b border-base-200 pb-3 last:border-0">
      <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-violet-400"/>
      <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{e.text}</p><p className="mt-1 text-xs text-base-content/55">{e.customer} · {e.caseId}</p></div><span className="shrink-0 text-[11px] text-base-content/50">{timeAgo(e.at)}</span>
-    </div>):<p className="rounded-xl bg-base-200/50 p-4 text-sm text-base-content/60">No recorded activity yet. Saved surveys and verifications will appear here.</p>}</div>
+    </div>):<p className="rounded-xl bg-base-200/50 p-4 text-sm text-base-content/60">{tr("No recorded activity yet. Saved surveys and verifications will appear here.")}</p>}</div>
    </section>
   </div>
 
@@ -179,7 +181,7 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
      {href:root+'/issues',title:'Issues & Follow-up',desc:'Manage open issues and closures',icon:Wrench},
     ].map(({href,title,desc,icon:Icon})=><Link key={href} href={href} className="group flex items-center gap-3 rounded-xl border border-primary/15 bg-primary/5 p-3 hover:bg-primary/10">
      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-base-100 text-primary"><Icon size={19}/></span>
-     <div className="min-w-0 flex-1"><p className="text-sm font-bold">{title}</p><p className="text-xs text-base-content/60">{desc}</p></div><ArrowRight size={15} className="text-primary group-hover:translate-x-1"/>
+     <div className="min-w-0 flex-1"><p className="text-sm font-bold">{tr(title)}</p><p className="text-xs text-base-content/60">{tr(desc)}</p></div><ArrowRight size={15} className="text-primary group-hover:translate-x-1"/>
     </Link>)}
    </div>
   </section>
