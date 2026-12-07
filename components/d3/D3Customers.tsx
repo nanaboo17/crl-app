@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { useD3Translation } from '@/components/d3/useD3Translation'
 import { ChevronDown, ChevronUp, ClipboardCheck, Filter, LockKeyhole, PhoneCall, Search, Wrench } from 'lucide-react'
 
 type Case = {
@@ -38,6 +39,7 @@ function hasSavedStageRecord(c:Case, view:'customers'|'remote'|'field'|'issues')
 }
 
 export default function D3Customers({role,view='customers'}:{role:'agent'|'superadmin';view?:'customers'|'remote'|'field'|'issues'}) {
+ const {tr}=useD3Translation()
  const params=useSearchParams()
  const selectedId=params.get('case')
  const [cases,setCases]=useState<Case[]>(samples)
@@ -84,7 +86,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
     <h1 className="mt-1 text-2xl font-black">{c.customer}</h1>
     <p className="mt-2 text-sm text-base-content/65">Site: {c.site} · Region: {c.region} · Circle: {c.circle||'Unmapped'} · Package: {c.speed} Mbps</p>
     <p className="mt-1 text-sm text-base-content/65">Installation: {c.activation} · D+3: {due(c.activation)}</p>
-    <span className="dui-badge dui-badge-outline mt-3">{status(c)}</span>
+    <span className="dui-badge dui-badge-outline mt-3">{tr(status(c))}</span>
    </header>
    <div className="rounded-xl bg-base-200/60 p-3 text-sm"><span className="text-base-content/60">Assigned agent: </span><strong>{c.assignedAgent}</strong></div>
    <div className="grid gap-3 sm:grid-cols-2">
@@ -98,25 +100,25 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
  return <main className="mx-auto max-w-7xl space-y-5 px-3 py-6 text-base-content sm:px-6">
   <header className="mb-2 space-y-1">
    <p className="text-xs font-bold uppercase tracking-widest text-primary">D+3 Installation QA · Staging</p>
-   <h1 className="text-2xl font-bold text-base-content">{sectionTitle}</h1>
+   <h1 className="text-2xl font-bold text-base-content">{tr(sectionTitle)}</h1>
    <p className="text-sm text-base-content/60">{view==='remote'||view==='field'||view==='issues'?'Only saved records appear here. Start new activities from Installation Customers.':'Select a customer to view details and continue the workflow.'}</p>
   </header>
   <section className="space-y-3 rounded-2xl border border-primary/15 bg-base-100/95 p-3 shadow-sm sm:p-4">
    <h2 className="flex items-center gap-2 text-base font-bold text-primary"><Filter size={19}/> Filter Customers</h2>
    <form className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(170px,220px)_minmax(170px,220px)_auto]" onSubmit={event=>{event.preventDefault();setSearch(draftSearch);setRegionFilter(draftRegion);setOwnerFilter(draftOwner);setExpanded(null)}}>
-    <div className="relative"><Search size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary/70"/><input type="search" aria-label="Search customers" className="dui-input dui-input-bordered h-12 w-full rounded-2xl !pl-12" placeholder="Search name, account, case ID, agent, or area..." value={draftSearch} onChange={event=>setDraftSearch(event.target.value)}/></div>
-    <select aria-label="Filter region" className="dui-select dui-select-bordered h-12 w-full rounded-2xl" value={draftRegion} onChange={event=>setDraftRegion(event.target.value)}><option value="all">All regions</option>{regionOptions.map(option=><option key={option} value={option}>{option}</option>)}</select>
-    <select aria-label="Filter agent" className="dui-select dui-select-bordered h-12 w-full rounded-2xl" value={draftOwner} onChange={event=>setDraftOwner(event.target.value)}><option value="all">All agents</option>{owners.map(option=><option key={option} value={option}>{option}</option>)}</select>
+    <div className="relative"><Search size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary/70"/><input type="search" aria-label="Search customers" className="dui-input dui-input-bordered h-12 w-full rounded-2xl !pl-12" placeholder={tr('Search name, account, case ID, agent, or area...')} value={draftSearch} onChange={event=>setDraftSearch(event.target.value)}/></div>
+    <select aria-label="Filter region" className="dui-select dui-select-bordered h-12 w-full rounded-2xl" value={draftRegion} onChange={event=>setDraftRegion(event.target.value)}><option value="all">{tr('All regions')}</option>{regionOptions.map(option=><option key={option} value={option}>{option}</option>)}</select>
+    <select aria-label="Filter agent" className="dui-select dui-select-bordered h-12 w-full rounded-2xl" value={draftOwner} onChange={event=>setDraftOwner(event.target.value)}><option value="all">{tr('All agents')}</option>{owners.map(option=><option key={option} value={option}>{option}</option>)}</select>
     <button type="submit" className="dui-btn dui-btn-primary h-12 rounded-2xl px-6">Apply</button>
    </form>
    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by customer status">
     {[{value:'all',label:'All',count:stageRecords.length},...statusOptions.map(value=>({value,label:value,count:counts[value]||0}))].map(tab=><button key={tab.value} type="button" aria-pressed={statusFilter===tab.value} onClick={()=>{setStatusFilter(tab.value);setExpanded(null)}} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition-colors ${statusFilter===tab.value?'border-primary bg-primary text-primary-content':'border-primary/15 bg-base-100 text-base-content hover:bg-primary/5'}`}>
-     {tab.label}<span className={`rounded-full px-2 py-1 text-xs ${statusFilter===tab.value?'bg-base-100/20 text-primary-content':'bg-primary/10 text-primary'}`}>{tab.count.toLocaleString('id-ID')}</span>
+     {tr(tab.label)}<span className={`rounded-full px-2 py-1 text-xs ${statusFilter===tab.value?'bg-base-100/20 text-primary-content':'bg-primary/10 text-primary'}`}>{tab.count.toLocaleString('id-ID')}</span>
     </button>)}
    </div>
    <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
     <div><h2 className="text-lg font-semibold text-primary">Customer List</h2><p className="mt-0.5 text-xs text-base-content/60">{view==='remote'||view==='field'||view==='issues'?'Only customers with a saved '+(view==='remote'?'Remote Survey':view==='field'?'Field Verification':'Issue & Follow-up')+' record are listed.':'Each installation case appears once. Click the customer card to see more details.'}</p></div>
-    <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{visible.length.toLocaleString('id-ID')} customers</span>
+    <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{visible.length.toLocaleString('id-ID')} {tr('customers')}</span>
    </div>
    <div className="space-y-2">
    {visible.map((c,index)=>{
@@ -129,7 +131,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
       <span className="min-w-0 flex-[1_1_150px] text-xs text-base-content/70"><span className="block">{c.region} · {c.circle||'Unmapped'}</span><span className="block truncate">{c.site}</span></span>
       <span className="flex flex-wrap items-center gap-1.5">
        <span className="rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-bold text-blue-700">D+3</span>
-       <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-bold text-violet-700">{workflowStatus(c)}</span>
+       <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-bold text-violet-700">{tr(workflowStatus(c))}</span>
        {openCount>0&&<span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">{openCount} issues</span>}
       </span>
       <span className="ml-auto text-primary">{isExpanded?<ChevronUp size={17}/>:<ChevronDown size={17}/>}</span>
