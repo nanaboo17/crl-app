@@ -1,2 +1,13 @@
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase-server'
 import D3DraftWorkspace from '@/components/d3/D3DraftWorkspace'
-export default function D3SuperadminPage(){return <D3DraftWorkspace role="superadmin" />}
+export default async function D3SuperadminPage(){
+ const supabase=await createClient()
+ const {data:{user}}=await supabase.auth.getUser()
+ if(!user?.email)redirect('/login?next=/workspace')
+ const {data:account}=await supabase.from('agents').select('role,active')
+   .ilike('email',user.email.trim().toLowerCase()).maybeSingle()
+ if(!account?.active)redirect('/auth/route')
+ if(account.role!=='superadmin')redirect(account.role==='agent'?'/d3/agent':account.role==='superadmin'?'/d3/superadmin':'/workspace')
+ return <D3DraftWorkspace role="superadmin" />
+}
