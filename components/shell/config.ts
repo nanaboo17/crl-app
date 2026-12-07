@@ -115,32 +115,32 @@ export const agentConfig: ShellConfig = {
 /** Separate D+3 navigation, rendered by the same CRL shell (not the recovery sidebar). */
 export const d3AgentConfig: ShellConfig = {
   ...agentConfig,
-  home: '/d3/agent',
+  home: '/d3/agent/customers',
   navGroups: [
     overviewGroup([
-      { href: '/d3/agent', labelKey: 'nav.d3InstallationQA', icon: LayoutDashboard, exact: true },
+      { href: '/d3/agent/customers', labelKey: 'nav.d3Customers', icon: Building2 },
       { href: '/workspace', labelKey: 'nav.switchWorkspace', icon: ArrowLeftRight, exact: true },
     ]),
     managementGroup([
-      { href: '/d3/agent?section=remote', labelKey: 'nav.d3Remote', icon: PhoneCall },
-      { href: '/d3/agent?section=field', labelKey: 'nav.d3Field', icon: ClipboardCheck },
-      { href: '/d3/agent?section=issues', labelKey: 'nav.d3Issues', icon: Wrench },
+      { href: '/d3/agent/remote', labelKey: 'nav.d3Remote', icon: PhoneCall },
+      { href: '/d3/agent/field', labelKey: 'nav.d3Field', icon: ClipboardCheck },
+      { href: '/d3/agent/issues', labelKey: 'nav.d3Issues', icon: Wrench },
     ]),
   ],
 }
 export const d3SuperadminConfig: ShellConfig = {
   ...superadminConfig,
-  home: '/d3/superadmin',
+  home: '/d3/superadmin/customers',
   navGroups: [
     overviewGroup([
-      { href: '/d3/superadmin', labelKey: 'nav.d3InstallationQA', icon: LayoutDashboard, exact: true },
+      { href: '/d3/superadmin/customers', labelKey: 'nav.d3Customers', icon: Building2 },
       { href: '/workspace', labelKey: 'nav.switchWorkspace', icon: ArrowLeftRight, exact: true },
     ]),
     managementGroup([
-      { href: '/d3/superadmin?section=remote', labelKey: 'nav.d3Remote', icon: PhoneCall },
-      { href: '/d3/superadmin?section=field', labelKey: 'nav.d3Field', icon: ClipboardCheck },
-      { href: '/d3/superadmin?section=issues', labelKey: 'nav.d3Issues', icon: Wrench },
-      { href: '/d3/superadmin?section=assignments', labelKey: 'nav.d3Assignments', icon: Users },
+      { href: '/d3/superadmin/remote', labelKey: 'nav.d3Remote', icon: PhoneCall },
+      { href: '/d3/superadmin/field', labelKey: 'nav.d3Field', icon: ClipboardCheck },
+      { href: '/d3/superadmin/issues', labelKey: 'nav.d3Issues', icon: Wrench },
+      { href: '/d3/superadmin/assignments', labelKey: 'nav.d3Assignments', icon: Users },
     ]),
   ],
 }
