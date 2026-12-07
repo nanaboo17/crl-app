@@ -114,9 +114,20 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
   {label:'Field verifications',value:fieldRecorded,href:root+'/field',icon:ClipboardCheck,tone:'bg-sky-100 text-sky-700',note:tr('Passed count').replace('{count}',String(fieldCompleted))},
   {label:'Open issues',value:openIssues.length,href:root+'/issues',icon:Wrench,tone:'bg-amber-100 text-amber-700',note:tr('Resolved count').replace('{count}',String(resolvedIssues))},
  ]
+ const localizeActivity=(line:string)=>{
+  if(locale!=='id')return line
+  return line
+   .replace(/remote submitted \(staging draft\)/gi,'Survei telepon dikirim (draft staging)')
+   .replace(/field submitted \(staging draft\)/gi,'Verifikasi lapangan dikirim (draft staging)')
+   .replace(/remote contact attempt/gi,'Percobaan menghubungi pelanggan')
+   .replace(/field verification could not proceed:/gi,'Verifikasi lapangan tidak dapat dilanjutkan:')
+   .replace(/issue raised:/gi,'Kendala dicatat:')
+   .replace(/case assigned agent changed from/gi,'Agen kasus diubah dari')
+   .replace(/ to /g,' menjadi ')
+  }
  const recent=scoped.flatMap(c=>(c.history||[]).map((line,index)=>{
   const match=line.match(/^(\d{4}-\d{2}-\d{2}T\S+)\s*·\s*(.*)$/)
-  return {id:c.id+'-'+index,at:match?.[1]||'',text:match?.[2]||line,customer:c.customer,caseId:c.id}
+  return {id:c.id+'-'+index,at:match?.[1]||'',text:localizeActivity(match?.[2]||line),customer:c.customer,caseId:c.id}
  })).filter(e=>e.at&&!Number.isNaN(new Date(e.at).getTime())).sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime()).slice(0,6)
  const attention=scoped.filter(c=>!c.remoteCompleted||!c.fieldCompleted||(c.issues||[]).some(i=>i.status!=='Verified'))
   .sort((a,b)=>{
