@@ -1,3 +1,6 @@
 import { Suspense } from 'react'
-import D3DraftWorkspace from '@/components/d3/D3DraftWorkspace'
-export default function Page(){return <Suspense fallback={<div className="p-6">Loading D+3...</div>}><D3DraftWorkspace role="agent" formStage="remote" /></Suspense>}
+import D3StageEntry from '@/components/d3/D3StageEntry'
+
+export default function Page() {
+  return <Suspense fallback={<div className="p-6">Loading remote customers...</div>}><D3StageEntry role="agent" view="remote" /></Suspense>
+}
