@@ -2,6 +2,7 @@ import {
   Building2,
   CalendarCheck2,
   ClipboardList,
+  ClipboardCheck,
   FileBarChart2,
   LayoutDashboard,
   MapPin,
@@ -56,6 +57,7 @@ export const superadminConfig: ShellConfig = {
       { href: '/superadmin/agents', labelKey: 'nav.agents', icon: Users },
       { href: '/superadmin/territories', labelKey: 'nav.territories', icon: MapPinned },
       { href: '/superadmin/customers', labelKey: 'nav.customers', icon: Building2 },
+      { href: '/superadmin/d3', labelKey: 'nav.d3InstallationQA', icon: ClipboardCheck },
       { href: '/superadmin/pre-visits', labelKey: 'nav.preVisits', icon: ClipboardList },
       { href: '/superadmin/visits', labelKey: 'nav.visits', icon: MapPin },
       { href: '/superadmin/attendance', labelKey: 'nav.attendance', icon: CalendarCheck2 },
@@ -96,6 +98,7 @@ export const agentConfig: ShellConfig = {
     managementGroup([
       { href: '/agent/incentives', labelKey: 'nav.incentives', icon: Wallet },
       { href: '/agent/customers', labelKey: 'nav.customers', icon: Building2 },
+      { href: '/agent/d3', labelKey: 'nav.d3InstallationQA', icon: ClipboardCheck },
       { href: '/agent/route', labelKey: 'nav.route', icon: Route },
       { href: '/agent/pre-visits', labelKey: 'nav.preVisits', icon: ClipboardList },
       { href: '/agent/visits', labelKey: 'nav.visits', icon: MapPin },
