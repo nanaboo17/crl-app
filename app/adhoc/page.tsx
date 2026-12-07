@@ -25,36 +25,52 @@ export default async function AdHocProjectPicker() {
     : '/d3/agent/customers'
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-violet-50 via-white to-amber-50 px-4 py-6 text-slate-900 sm:py-8">
-      <div className="mx-auto max-w-4xl">
-        <Link href="/workspace" className="mb-5 inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-violet-700 transition hover:bg-violet-100">
-          <ArrowLeft size={17} /> Back to Workspaces
-        </Link>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-700 text-white"><FolderKanban size={21}/></span>
-            <div><p className="text-sm font-black">CRL Field Operations</p><p className="text-xs text-slate-500">Ad Hoc · Project Directory</p></div>
-          </div>
-          <span className="rounded-full border border-amber-200 bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">STAGING</span>
+    <main className="relative min-h-screen overflow-hidden bg-[#f7f2ff] px-4 py-5 text-slate-900 sm:px-6 sm:py-7">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-fuchsia-200/60 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-72 h-72 w-72 rounded-full bg-sky-200/60 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-0 right-1/4 h-72 w-72 rounded-full bg-amber-100/80 blur-3xl" />
+
+      <div className="relative mx-auto max-w-4xl">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <Link href="/workspace" className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-violet-700 shadow-sm transition hover:bg-violet-100">
+            <ArrowLeft size={15} /> Workspaces
+          </Link>
+          <span className="rounded-full border border-amber-200 bg-amber-100 px-3 py-1 text-[10px] font-bold tracking-wide text-amber-900">STAGING</span>
         </div>
 
-        <p className="text-sm font-semibold text-violet-700">Welcome back, {agent.agent_name || 'Team Member'}</p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Select an Ad Hoc Project</h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600">
-          Choose a project to view its customers and workflows. Each project has its own operational pages.
-        </p>
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-violet-700 via-purple-600 to-fuchsia-500 px-5 py-5 text-white shadow-lg shadow-violet-200/60 sm:px-7 sm:py-6">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-20 h-48 w-48 rounded-full border-[30px] border-white/10" />
+          <div aria-hidden="true" className="pointer-events-none absolute bottom-[-70px] right-32 h-36 w-36 rounded-full bg-amber-300/20 blur-xl" />
+          <div className="relative flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/20"><FolderKanban size={21}/></span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-100">CRL Field Operations · Ad Hoc</p>
+              <h1 className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">Pick your next project <span aria-hidden="true">✦</span></h1>
+              <p className="mt-1 max-w-lg text-xs leading-relaxed text-violet-50">Hi, {agent.agent_name || 'Team Member'}! Choose a project to explore its customers and workflows.</p>
+            </div>
+          </div>
+        </section>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Link href={projectUrl} className="group flex flex-col rounded-2xl border border-violet-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md focus-visible:outline-4 focus-visible:outline-violet-400">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-100 text-violet-700"><ClipboardCheck size={21}/></span>
-            <span className="mt-3 text-[10px] font-bold uppercase tracking-widest text-violet-600">Installation Quality Assurance</span>
-            <span className="mt-1 text-lg font-bold">D+3 Installation Survey</span>
-            <span className="mt-2 text-xs leading-relaxed text-slate-600">Remote Survey, Field Verification, and Issues &amp; Follow-up.</span>
-            <span className="mt-auto flex items-center gap-2 pt-4 text-xs font-bold text-violet-700">Open D+3 Installation Survey <ArrowRight size={18} className="transition group-hover:translate-x-1"/></span>
+        <div className="mb-3 mt-5 flex flex-wrap items-center justify-between gap-2">
+          <div><h2 className="text-sm font-extrabold text-slate-900">Available projects</h2><p className="text-xs text-slate-500">Choose a project to get started</p></div>
+          <span className="rounded-full bg-violet-200/70 px-3 py-1 text-[11px] font-bold text-violet-800">1 project</span>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Link href={projectUrl} className="group relative flex flex-col overflow-hidden rounded-2xl border border-violet-200/80 bg-gradient-to-br from-white via-[#fff8fe] to-[#eee9ff] p-4 shadow-md shadow-violet-100/70 transition hover:-translate-y-1 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-200/60 focus-visible:outline-4 focus-visible:outline-violet-400">
+            <span aria-hidden="true" className="absolute -right-7 -top-8 h-28 w-28 rounded-full bg-fuchsia-200/45" />
+            <div className="relative flex items-center justify-between gap-2">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-violet-600 text-white shadow-sm"><ClipboardCheck size={19}/></span>
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">Available</span>
+            </div>
+            <span className="relative mt-3 text-[10px] font-bold uppercase tracking-wider text-violet-600">Installation QA</span>
+            <span className="relative mt-1 text-base font-extrabold leading-tight text-slate-900">D+3 Installation Survey</span>
+            <span className="relative mt-2 text-xs leading-relaxed text-slate-600">Remote Survey · Field Verification · Issues &amp; Follow-up</span>
+            <span className="relative mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-violet-700">Open project <ArrowRight size={15} className="transition group-hover:translate-x-1"/></span>
           </Link>
         </div>
 
-        <p className="mt-5 flex items-center gap-2 text-xs text-slate-500"><ShieldCheck size={15}/> Ad Hoc access is currently a staging preview. Project-specific permissions and live D+3 data are not yet configured.</p>
+        <p className="mt-4 flex items-start gap-2 text-[11px] text-slate-500"><ShieldCheck size={14} className="mt-0.5 shrink-0"/> Staging preview — live D+3 data and project-specific permissions are not yet configured.</p>
       </div>
     </main>
   )
