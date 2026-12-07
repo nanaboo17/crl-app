@@ -16,11 +16,35 @@ type Case={
  remoteCompleted:boolean;fieldCompleted:boolean;evidence:Record<string,string>;
  issues:Issue[];history:string[]
 }
-function normalizeCase(c:Case):Case {
- const legacy=c as Case & {remoteOwner?:string;fieldOwner?:string}
- const {remoteOwner:_remoteOwner,fieldOwner:_fieldOwner,...rest}=legacy
- const owner=legacy.assignedAgent||legacy.remoteOwner||legacy.fieldOwner||'Unassigned'
- return {...rest,assignedAgent:owner,issues:(rest.issues||[]).map(issue=>({...issue,owner}))}
+function normalizeCase(value: unknown):Case | null {
+ if (!value || typeof value !== 'object') return null
+ const raw=value as Partial<Case> & {remoteOwner?:string;fieldOwner?:string}
+ if (typeof raw.id!=='string'||typeof raw.account!=='string')return null
+ const issues=Array.isArray(raw.issues)?raw.issues.filter(i=>i&&typeof i==='object'):[]
+ const owner=raw.assignedAgent||raw.remoteOwner||raw.fieldOwner||'Unassigned'
+ return {
+  id:raw.id,customer:raw.customer||raw.account,account:raw.account,
+  region:raw.region||'Unmapped',circle:raw.circle||null,site:raw.site||'',
+  activation:raw.activation||'',speed:raw.speed||'',assignedAgent:owner,
+  remote:raw.remote&&typeof raw.remote==='object'?raw.remote:{},
+  field:raw.field&&typeof raw.field==='object'?raw.field:{},
+  remoteCompleted:raw.remoteCompleted===true,fieldCompleted:raw.fieldCompleted===true,
+  evidence:raw.evidence&&typeof raw.evidence==='object'?raw.evidence:{},
+  issues:issues.map(i=>({...i,owner})),
+  history:Array.isArray(raw.history)?raw.history.filter(h=>typeof h==='string'):[],
+ }
+}
+function loadCases():Case[] {
+ try{
+  const raw=window.sessionStorage.getItem(STORAGE_KEY)
+  if (!raw)return examples
+  const stored:unknown=JSON.parse(raw)
+  if(!Array.isArray(stored))return examples
+  const valid=stored.map(normalizeCase).filter((c):c is Case=>c!==null)
+  return valid.length?valid:examples
+ }catch{
+  return examples
+ }
 }
 const STORAGE_KEY='crl_d3_staging_draft_v1'
 const examples:Case[]=[
@@ -54,12 +78,16 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
  const [loaded,setLoaded]=useState(false)
  const [circle,setCircle]=useState('all')
  useEffect(()=>{
-  try{
-   const raw=sessionStorage.getItem(STORAGE_KEY)
-   const parsed=raw?JSON.parse(raw):null
-   setCases(Array.isArray(parsed)&&parsed.length>=3?parsed.map(normalizeCase):examples)
-  }catch{setCases(examples)}
-  setLoaded(true)
+  const refresh=()=>{setCases(loadCases());setLoaded(true)}
+  refresh()
+  // Browser-session changes are written on other D+3 pages. Reload the dashboard
+  // when returning from a survey, including browser back/forward navigation.
+  window.addEventListener('pageshow',refresh)
+  window.addEventListener('focus',refresh)
+  return ()=>{
+   window.removeEventListener('pageshow',refresh)
+   window.removeEventListener('focus',refresh)
+  }
  },[])
  const circles=useMemo(()=>Array.from(new Set(cases.map(c=>c.circle||'Unmapped'))).sort(),[cases])
  const scoped=useMemo(()=>circle==='all'?cases:cases.filter(c=>(c.circle||'Unmapped')===circle),[cases,circle])
