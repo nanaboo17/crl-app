@@ -2,6 +2,9 @@ import {
   Building2,
   ArrowLeftRight,
   CalendarCheck2,
+  ClipboardCheck,
+  PhoneCall,
+  Wrench,
   ClipboardList,
   FileBarChart2,
   LayoutDashboard,
@@ -105,6 +108,39 @@ export const agentConfig: ShellConfig = {
       { href: '/agent/visits', labelKey: 'nav.visits', icon: MapPin },
       { href: '/agent/attendance/weekly', labelKey: 'nav.attendance', icon: CalendarCheck2 },
       { href: '/agent/leave', labelKey: 'nav.leave', icon: ClipboardList },
+    ]),
+  ],
+}
+
+/** Separate D+3 navigation, rendered by the same CRL shell (not the recovery sidebar). */
+export const d3AgentConfig: ShellConfig = {
+  ...agentConfig,
+  home: '/d3/agent',
+  navGroups: [
+    overviewGroup([
+      { href: '/d3/agent', labelKey: 'nav.d3InstallationQA', icon: LayoutDashboard, exact: true },
+      { href: '/workspace', labelKey: 'nav.switchWorkspace', icon: ArrowLeftRight, exact: true },
+    ]),
+    managementGroup([
+      { href: '/d3/agent?section=remote', labelKey: 'nav.d3Remote', icon: PhoneCall },
+      { href: '/d3/agent?section=field', labelKey: 'nav.d3Field', icon: ClipboardCheck },
+      { href: '/d3/agent?section=issues', labelKey: 'nav.d3Issues', icon: Wrench },
+    ]),
+  ],
+}
+export const d3SuperadminConfig: ShellConfig = {
+  ...superadminConfig,
+  home: '/d3/superadmin',
+  navGroups: [
+    overviewGroup([
+      { href: '/d3/superadmin', labelKey: 'nav.d3InstallationQA', icon: LayoutDashboard, exact: true },
+      { href: '/workspace', labelKey: 'nav.switchWorkspace', icon: ArrowLeftRight, exact: true },
+    ]),
+    managementGroup([
+      { href: '/d3/superadmin?section=remote', labelKey: 'nav.d3Remote', icon: PhoneCall },
+      { href: '/d3/superadmin?section=field', labelKey: 'nav.d3Field', icon: ClipboardCheck },
+      { href: '/d3/superadmin?section=issues', labelKey: 'nav.d3Issues', icon: Wrench },
+      { href: '/d3/superadmin?section=assignments', labelKey: 'nav.d3Assignments', icon: Users },
     ]),
   ],
 }
