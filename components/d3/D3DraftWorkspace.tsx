@@ -1,0 +1,175 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { ArrowLeftRight, CheckCircle2, ClipboardCheck, FileImage, Phone, Save, ShieldAlert, Wrench } from 'lucide-react'
+
+type Stage = 'remote' | 'field'
+type Question = { id: string; section: string; label: string; kind?: 'select' | 'text' | 'number' | 'date' | 'file'; options?: string[]; required?: boolean }
+type Issue = { id: string; priority: string; description: string; status: string; owner: string }
+type Case = { id: string; customer: string; account: string; region: string; site: string; activation: string; speed: string; remoteOwner: string; fieldOwner: string; remote: Record<string,string>; field: Record<string,string>; remoteCompleted: boolean; fieldCompleted: boolean; evidence: Record<string,string>; issues: Issue[]; history: string[] }
+const remoteQuestions: Question[] = [
+  {id:'R01',section:'A · Contact',label:'Apakah pelanggan berhasil dihubungi?',options:['Berhasil','Tidak dijawab','Nomor salah','Tidak aktif']},
+  {id:'R02',section:'A · Contact',label:'Siapa yang menerima panggilan?',options:['Pelanggan','Keluarga','Perwakilan','Lainnya']},
+  {id:'R03',section:'A · Contact',label:'Apakah responden dapat mengonfirmasi kondisi internet?',options:['Ya','Tidak']},
+  {id:'R04',section:'A · Contact',label:'Apakah pelanggan bersedia mengikuti survei?',options:['Ya','Tidak']},
+  {id:'R05',section:'A · Contact',label:'Apakah alamat pemasangan sudah sesuai?',options:['Ya','Tidak']},
+  {id:'R05a',section:'A · Contact',label:'Koreksi alamat pemasangan',kind:'text'},
+  {id:'R06',section:'B · Installation',label:'Pemasangan sesuai jadwal?',options:['Ya','Tidak']},
+  {id:'R07',section:'B · Installation',label:'Teknisi menjelaskan penggunaan Wi-Fi dan modem?',options:['Ya','Tidak','Sebagian']},
+  {id:'R08',section:'B · Installation',label:'Area instalasi ditinggalkan rapi?',options:['Ya','Tidak']},
+  {id:'R09',section:'B · Installation',label:'Kerusakan atau kendala akibat pemasangan?',options:['Tidak','Ya']},
+  {id:'R09a',section:'B · Installation',label:'Jelaskan kerusakan/kendala',kind:'text'},
+  {id:'R10',section:'B · Installation',label:'Kepuasan proses pemasangan (1–5)',options:['1','2','3','4','5']},
+  {id:'R11',section:'C · First 3 days',label:'Internet HiFi saat ini dapat digunakan?',options:['Ya','Tidak','Kadang-kadang']},
+  {id:'R12',section:'C · First 3 days',label:'Internet terputus dalam 3 hari terakhir?',options:['Tidak','1–2 kali','Sering']},
+  {id:'R13',section:'C · First 3 days',label:'Kecepatan sesuai kebutuhan?',options:['Ya','Tidak','Belum yakin']},
+  {id:'R14',section:'C · First 3 days',label:'Jangkauan Wi-Fi?',options:['Semua area','Sebagian area','Tidak menjangkau']},
+  {id:'R15',section:'C · First 3 days',label:'Ada kendala lainnya?',options:['Tidak','Ya']},
+  {id:'R16',section:'C · First 3 days',label:'Jenis kendala (pisahkan dengan koma)',kind:'text'},
+  {id:'R17',section:'C · First 3 days',label:'Kepuasan layanan HiFi (1–5)',options:['1','2','3','4','5']},
+  {id:'R18',section:'D · Follow-up',label:'Kendala sudah dilaporkan sebelumnya?',options:['Ya','Tidak']},
+  {id:'R19',section:'D · Follow-up',label:'Status penyelesaian kendala?',options:['Selesai','Belum','Sebagian']},
+  {id:'R20',section:'D · Follow-up',label:'Kesediaan kunjungan field?',options:['Bersedia','Reschedule','Menolak']},
+  {id:'R20a',section:'D · Follow-up',label:'Jadwal kunjungan field',kind:'date'},
+  {id:'R21',section:'D · Follow-up',label:'Masukan tambahan',kind:'text',required:false},
+]
+const fieldQuestions: Question[] = [
+  {id:'F01',section:'A · Location',label:'Lokasi pelanggan berhasil dikunjungi?',options:['Ya','Tidak']},
+  {id:'F02',section:'A · Location',label:'Pelanggan/perwakilan di lokasi?',options:['Ya','Tidak']},
+  {id:'F03',section:'A · Location',label:'Izin untuk pemeriksaan instalasi?',options:['Granted','Declined']},
+  {id:'F04',section:'A · Location',label:'Alamat sesuai sistem?',options:['Match','Mismatch']},
+  {id:'F05',section:'A · Location',label:'GPS coordinates (latitude, longitude, accuracy)',kind:'text'},
+  {id:'F06',section:'A · Location',label:'Visit time',kind:'text'},
+  ...[
+   ['F07','Kondisi fisik ONT/modem'],['F08','Penempatan dan ventilasi ONT'],['F09','Kondisi kabel fiber'],
+   ['F10','Cable routing dan pelindung'],['F11','Konektor dan entry point'],['F12','Keamanan kabel terbuka'],
+   ['F13','Indikator PON/LOS'],['F14','Kerapian dan workmanship'],
+  ].map(([id,label])=>({id,section:'B · Physical',label,options:['Pass','Fail','Unable to inspect']})),
+  {id:'F15',section:'C · ONT & optical',label:'ONT manufacturer/model',kind:'text'},
+  {id:'F16',section:'C · ONT & optical',label:'ONT serial cocok?',options:['Match','Mismatch']},
+  {id:'F17',section:'C · ONT & optical',label:'PON connection',options:['Online','Offline','Unstable']},
+  {id:'F18',section:'C · ONT & optical',label:'Optical RX (dBm)',kind:'number'},
+  {id:'F19',section:'C · ONT & optical',label:'Optical result',options:['Pass (approved threshold)','Fail','Pending threshold review']},
+  {id:'F20',section:'C · ONT & optical',label:'WAN/internet status',options:['Connected','Not connected']},
+  {id:'F21',section:'D · Speed',label:'Subscribed speed (Mbps)',kind:'number'},
+  {id:'F22',section:'D · Speed',label:'Download (Mbps)',kind:'number'},
+  {id:'F23',section:'D · Speed',label:'Upload (Mbps)',kind:'number'},
+  {id:'F24',section:'D · Speed',label:'Ping (ms)',kind:'number'},
+  {id:'F25',section:'D · Speed',label:'Test connection',options:['Ethernet','Wi-Fi 5 GHz','Wi-Fi 2.4 GHz']},
+  {id:'F26',section:'D · Speed',label:'Test device and Wi-Fi band',kind:'text'},
+  {id:'F27',section:'D · Speed',label:'Test server/reference',kind:'text'},
+  {id:'F28',section:'D · Speed',label:'Throughput result',options:['Pass (approved threshold)','Fail','Needs review']},
+  {id:'F29',section:'E · Wi-Fi',label:'Signal at main usage area',options:['Pass','Fail','Unable to inspect']},
+  {id:'F30',section:'E · Wi-Fi',label:'Weak-signal area',kind:'text',required:false},
+  {id:'F31',section:'E · Wi-Fi',label:'Connection stability',options:['Stable','Unstable']},
+  {id:'F32',section:'F · Customer confirmation',label:'Customer confirms inspection findings?',options:['Confirmed','Disagrees','Declined']},
+]
+const evidenceLabels = ['ONT / Modem','Fiber routing','PON / LOS','Speed test','Wi-Fi coverage','Installation overview']
+const initialCases: Case[] = [
+  {id:'D3-DEMO-001',customer:'Contoh Pelanggan A',account:'DEMO-000001',region:'JAVA',site:'DEMO-EJ-01',activation:'2026-12-04',speed:'100',remoteOwner:'Agent A',fieldOwner:'Agent B',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
+  {id:'D3-DEMO-002',customer:'Contoh Pelanggan B',account:'DEMO-000002',region:'JAYA',site:'DEMO-WJ-02',activation:'2026-12-05',speed:'50',remoteOwner:'Agent C',fieldOwner:'Agent C',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
+  {id:'D3-DEMO-003',customer:'Contoh Pelanggan C',account:'DEMO-000003',region:'SUMATRA',site:'DEMO-NS-03',activation:'2026-12-03',speed:'300',remoteOwner:'Agent D',fieldOwner:'Agent E',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
+]
+function dueDate(v:string) { const d=new Date(v+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+3);return d.toISOString().slice(0,10) }
+function caseStatus(c:Case) {
+  if(c.issues.some(i=>i.status!=='Verified'))return 'Issue Resolution Required'
+  if(c.remoteCompleted&&c.fieldCompleted)return 'Verified'
+  return c.remoteCompleted||c.fieldCompleted?'In Progress':'Pending'
+}
+function requires(question:Question, answers:Record<string,string>) {
+  if(question.id==='R05a')return answers.R05==='Tidak'
+  if(question.id==='R09a')return answers.R09==='Ya'
+  if(question.id==='R16')return answers.R15==='Ya'
+  if(question.id==='R19')return answers.R18==='Ya'
+  if(question.id==='R20a')return answers.R20==='Bersedia'||answers.R20==='Reschedule'
+  if(question.id==='R21'||question.id==='F30')return false
+  return question.required!==false
+}
+function visible(question:Question,answers:Record<string,string>) {
+  if(question.id==='R05a'||question.id==='R09a'||question.id==='R16'||question.id==='R19'||question.id==='R20a')return requires(question,answers)
+  if(question.id.startsWith('R')&&question.id!=='R01'&&answers.R01&&answers.R01!=='Berhasil')return false
+  return true
+}
+function autoIssues(c:Case,stage:Stage) {
+ const result:Issue[]=[]
+ const answers=stage==='remote'?c.remote:c.field
+ const checks=stage==='remote'
+  ? [['R09','Ya','Reported installation damage'],['R11','Tidak','Internet unavailable'],['R12','Sering','Recurring disconnections'],['R14','Tidak menjangkau','Wi-Fi unavailable']]
+  : [['F17','Offline','PON offline'],['F20','Not connected','WAN disconnected'],['F28','Fail','Throughput below approved criteria'],['F31','Unstable','Unstable connectivity'],['F16','Mismatch','ONT serial mismatch']]
+ for(const [id,value,label] of checks)if(answers[id]===value&&!c.issues.some(i=>i.description===label))result.push({id:'ISS-'+Date.now()+'-'+id,priority:id==='R11'||id==='F17'||id==='F20'?'P1':'P2',description:label,status:'Open',owner:c.fieldOwner})
+ if(stage==='field')for(const id of ['F07','F08','F09','F10','F11','F12','F13','F14','F19','F29']){
+  if(answers[id]==='Fail'&&!c.issues.some(i=>i.description===id+' failed'))result.push({id:'ISS-'+Date.now()+'-'+id,priority:id==='F13'||id==='F19'?'P1':'P3',description:id+' failed',status:'Open',owner:c.fieldOwner})
+ }
+ return result
+}
+export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
+ const [cases,setCases]=useState<Case[]>(initialCases)
+ const [selected,setSelected]=useState('D3-DEMO-001')
+ const [stage,setStage]=useState<Stage>('remote')
+ const [search,setSearch]=useState('')
+ const [notice,setNotice]=useState('')
+ const [reassignReason,setReassignReason]=useState('')
+ const [newOwner,setNewOwner]=useState('')
+ const [issueText,setIssueText]=useState('')
+ const [issuePriority,setIssuePriority]=useState('P2')
+ const [loaded,setLoaded]=useState(false)
+ useEffect(()=>{try{const saved=window.sessionStorage.getItem('crl_d3_staging_draft_v1');if(saved){const rows=JSON.parse(saved) as Case[];if(Array.isArray(rows)&&rows.length===3)setCases(rows)}}catch{}setLoaded(true)},[])
+ useEffect(()=>{if(loaded)window.sessionStorage.setItem('crl_d3_staging_draft_v1',JSON.stringify(cases))},[cases,loaded])
+ const current=cases.find(c=>c.id===selected)||cases[0]
+ const answers=stage==='remote'?current.remote:current.field
+ const questions=stage==='remote'?remoteQuestions:fieldQuestions
+ const update=(patch:Partial<Case>)=>setCases(list=>list.map(c=>c.id===current.id?{...c,...patch}:c))
+ const updateAnswer=(id:string,value:string)=>update({[stage]:{...answers,[id]:value}})
+ const completed=cases.filter(c=>caseStatus(c)==='Verified').length
+ const pending=cases.filter(c=>caseStatus(c)==='Pending').length
+ const issues=cases.reduce((n,c)=>n+c.issues.filter(i=>i.status!=='Verified').length,0)
+ function submitStage() {
+   const missing=questions.filter(q=>visible(q,answers)&&requires(q,answers)&&!String(answers[q.id]||'').trim())
+   if(stage==='remote'&&(answers.R01!=='Berhasil'||answers.R03!=='Ya'||answers.R04!=='Ya')){setNotice('Remote survey belum lengkap: kontak/responden belum memenuhi syarat. Simpan draft dan jadwalkan ulang.');return}
+   if(stage==='field'&&(answers.F01!=='Ya'||answers.F02!=='Ya'||answers.F03!=='Granted')){setNotice('Field verification belum dapat diselesaikan: akses/persetujuan inspeksi belum terpenuhi.');return}
+   if(missing.length){setNotice('Isi field wajib: '+missing.map(q=>q.id).join(', '));return}
+   if(stage==='field'&&evidenceLabels.some(x=>!current.evidence[x])){setNotice('Enam kategori evidence wajib sebelum menyelesaikan field verification.');return}
+   const found=autoIssues(current,stage)
+   const failed=stage==='field'&&(['F07','F08','F09','F10','F11','F12','F13','F14','F19','F28','F29'].some(id=>answers[id]==='Fail'||answers[id]==='Needs review'||answers[id]==='Pending threshold review')||answers.F17!=='Online'||answers.F20!=='Connected'||answers.F31!=='Stable')
+   update({[stage+'Completed']:stage==='remote'?true:!failed,issues:[...current.issues,...found],history:[...current.history,new Date().toISOString()+' · '+stage+' submitted (staging draft)']})
+   setNotice(found.length?'Saved. '+found.length+' issue(s) created.':'Saved '+stage+' stage.'+(failed?' Technical review required.':''))
+ }
+ function reassign(){
+  if(!newOwner.trim()||!reassignReason.trim()){setNotice('Masukkan nama/email owner baru dan alasan reassignment.');return}
+  const key=stage==='remote'?'remoteOwner':'fieldOwner'
+  update({[key]:newOwner.trim(),history:[...current.history,new Date().toISOString()+' · '+stage+' reassigned from '+current[key]+' to '+newOwner.trim()+' · '+reassignReason.trim()]})
+  setNewOwner('');setReassignReason('');setNotice('Ownership updated for '+stage+' activity only.')
+ }
+ function addIssue(){
+  if(!issueText.trim())return
+  update({issues:[...current.issues,{id:'ISS-'+Date.now(),description:issueText.trim(),priority:issuePriority,status:'Open',owner:current.fieldOwner}],history:[...current.history,new Date().toISOString()+' · Issue raised: '+issueText.trim()]})
+  setIssueText('');setNotice('Issue added to case.')
+ }
+ function updateIssue(id:string,status:string){update({issues:current.issues.map(i=>i.id===id?{...i,status}:i),history:[...current.history,new Date().toISOString()+' · '+id+' → '+status]})}
+ return <div className="mx-auto max-w-7xl space-y-5 px-3 py-6 text-base-content sm:px-6">
+  <header className="rounded-3xl border border-violet-200 bg-gradient-to-r from-violet-100 via-amber-50 to-sky-100 p-5 text-slate-800 shadow-sm sm:p-7">
+   <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-[.16em] text-violet-700">CRL FIELD APP · STAGING PROTOTYPE</p><h1 className="mt-1 text-3xl font-black tracking-tight">D+3 Installation QA</h1><p className="mt-2 text-sm text-slate-600">Mandatory remote + field inspection · Flexible ownership · Technical evidence · Escalation</p></div><span className="rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">DEMO DATA ONLY</span></div>
+  </header>
+  <p className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm"><strong>Prototype:</strong> These are fictional cases. Changes are saved in this browser tab session for review only. No real customer data, assignment, attendance, photo upload, or Supabase D+3 records are created. Technical pass/fail thresholds are not yet configured.</p>
+  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Eligible',cases.length],['Pending',pending],['Verified',completed],['Open issues',issues]].map(([label,value])=><div key={label} className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm"><p className="text-xs font-semibold text-base-content/60">{label}</p><p className="mt-1 text-3xl font-black">{value}</p></div>)}</div>
+  <div className="grid gap-4 lg:grid-cols-[310px_minmax(0,1fr)]">
+   <aside className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-4"><label className="block text-sm font-bold">Installation cases</label><input className="dui-input dui-input-bordered w-full" placeholder="Search customer / site" value={search} onChange={e=>setSearch(e.target.value)}/>{cases.filter(c=>(c.customer+' '+c.account+' '+c.site).toLowerCase().includes(search.toLowerCase())).map(c=><button key={c.id} type="button" onClick={()=>{setSelected(c.id);setNotice('')}} className={'w-full rounded-xl border p-3 text-left transition '+(selected===c.id?'border-primary bg-primary/10':'border-base-300 hover:bg-base-200')}><p className="font-bold">{c.customer}</p><p className="text-xs text-base-content/60">{c.account} · {c.region}</p><p className="mt-1 text-xs">D+3: {dueDate(c.activation)} · {caseStatus(c)}</p></button>)}<button type="button" className="dui-btn dui-btn-outline w-full" onClick={()=>{setCases(initialCases);setNotice('Demo reset to sample cases.')}}>Reset demo data</button></aside>
+   <section className="min-w-0 space-y-4">
+    <div className="rounded-2xl border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-xs text-base-content/60">{current.id} · {current.site}</p><h2 className="text-xl font-black">{current.customer}</h2><p className="text-sm text-base-content/60">Activation: {current.activation} · D+3: {dueDate(current.activation)} · Package: {current.speed} Mbps</p></div><span className="h-fit rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">{caseStatus(current)}</span></div><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Remote owner</p><p className="font-bold">{current.remoteOwner}</p><p className="text-xs">{current.remoteCompleted?'Completed':'Not complete'}</p></div><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Field owner</p><p className="font-bold">{current.fieldOwner}</p><p className="text-xs">{current.fieldCompleted?'Passed':'Not passed'}</p></div></div></div>
+    <div className="rounded-2xl border border-base-300 bg-base-100 p-4">
+     <div className="mb-4 flex flex-wrap gap-2"><button type="button" className={'dui-btn '+(stage==='remote'?'dui-btn-primary':'dui-btn-outline')} onClick={()=>{setStage('remote');setNotice('')}}><Phone size={16}/> Remote Survey</button><button type="button" className={'dui-btn '+(stage==='field'?'dui-btn-primary':'dui-btn-outline')} onClick={()=>{setStage('field');setNotice('')}}><ClipboardCheck size={16}/> Field Verification</button></div>
+     <div className="mb-4 flex items-center gap-2 text-sm"><ShieldAlert size={17}/><span>{stage==='remote'?'Stage 1: customer contact & first-three-day experience':'Stage 2: on-site physical and technical quality verification'}</span></div>
+     {Array.from(new Set(questions.map(q=>q.section))).map(section=><div key={section} className="mb-5 space-y-3"><h3 className="border-b border-base-300 pb-2 text-sm font-black">{section}</h3>{questions.filter(q=>q.section===section&&visible(q,answers)).map(q=><label key={q.id} className="block space-y-1.5 text-sm"><span className="block font-semibold"><span className="mr-2 font-mono text-xs text-primary">{q.id}</span>{q.label}{requires(q,answers)?' *':''}</span>{q.options?<select value={answers[q.id]||''} onChange={e=>updateAnswer(q.id,e.target.value)} className="dui-select dui-select-bordered w-full"><option value="">Pilih jawaban...</option>{q.options.map(o=><option key={o} value={o}>{o}</option>)}</select>:<input className="dui-input dui-input-bordered w-full" type={q.kind==='number'?'number':q.kind==='date'?'datetime-local':'text'} value={answers[q.id]||''} onChange={e=>updateAnswer(q.id,e.target.value)} placeholder={q.kind==='number'?'Enter measurement':'Isi jawaban'}/>}</label>)}</div>)}
+     {stage==='field'&&<div className="mb-5 space-y-3"><h3 className="border-b border-base-300 pb-2 font-black">Mandatory evidence categories (prototype)</h3><p className="text-xs text-base-content/60">Files are not uploaded or stored in the prototype; only selected filenames are kept in this browser session.</p><div className="grid gap-3 sm:grid-cols-2">{evidenceLabels.map(label=><label key={label} className="rounded-xl border border-base-300 bg-base-200 p-3 text-xs"><span className="mb-2 flex items-center gap-2 font-bold"><FileImage size={15}/>{label} *</span><input type="file" accept="image/*" capture="environment" className="w-full text-xs" onChange={e=>update({evidence:{...current.evidence,[label]:e.target.files?.[0]?.name||''}})}/>{current.evidence[label]&&<span className="mt-1 block text-success">Selected: {current.evidence[label]}</span>}</label>)}</div></div>}
+     {notice&&<p role="status" className="mb-3 rounded-xl border border-info/30 bg-info/10 p-3 text-sm">{notice}</p>}
+     <div className="flex flex-wrap gap-2"><button type="button" className="dui-btn dui-btn-primary" onClick={submitStage}><CheckCircle2 size={16}/> Submit {stage==='remote'?'Remote':'Field'} Stage</button><span className="flex items-center gap-2 text-xs text-base-content/60"><Save size={15}/> Draft answers stored in browser session</span></div>
+    </div>
+    <div className="grid gap-4 xl:grid-cols-2">
+     <section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><Wrench size={17}/> Issue & escalation</h3><div className="space-y-2">{current.issues.length===0?<p className="text-sm text-base-content/60">No issues recorded.</p>:current.issues.map(i=><div key={i.id} className="rounded-xl border border-base-300 p-3 text-sm"><p className="font-bold">{i.priority} · {i.description}</p><p className="text-xs text-base-content/60">Owner: {i.owner}</p><select className="dui-select dui-select-bordered mt-2 w-full" value={i.status} onChange={e=>updateIssue(i.id,e.target.value)}>{['Open','Assigned','In Progress','Resolved','Verified'].map(s=><option key={s}>{s}</option>)}</select></div>)}</div><div className="mt-3 space-y-2"><input className="dui-input dui-input-bordered w-full" placeholder="New issue description" value={issueText} onChange={e=>setIssueText(e.target.value)}/><div className="flex gap-2"><select className="dui-select dui-select-bordered" value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}>{['P1','P2','P3','P4'].map(p=><option key={p}>{p}</option>)}</select><button type="button" className="dui-btn dui-btn-outline" onClick={addIssue}>Add issue</button></div></div></section>
+     <section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><ArrowLeftRight size={17}/> Flexible reassignment</h3><p className="mb-3 text-xs text-base-content/60">Reassigning the {stage} owner does not change the other stage. Demo action is available for role review, including agent request scenarios.</p><input className="dui-input dui-input-bordered mb-2 w-full" placeholder="New agent name / email" value={newOwner} onChange={e=>setNewOwner(e.target.value)}/><textarea className="dui-textarea dui-textarea-bordered mb-2 w-full" placeholder="Reason for reassignment" value={reassignReason} onChange={e=>setReassignReason(e.target.value)}/><button type="button" className="dui-btn dui-btn-outline" disabled={role!=='superadmin'} onClick={reassign}>Reassign {stage} owner</button>{role==='agent'&&<p className="mt-2 text-xs text-base-content/60">Only Superadmin can commit reassignment. Agent may request via supervisor.</p>}</section>
+    </div>
+    <section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="font-black">Audit history (demo)</h3>{current.history.length?<ul className="mt-2 space-y-1 text-xs text-base-content/70">{current.history.slice().reverse().map((v,i)=><li key={i}>{v}</li>)}</ul>:<p className="mt-2 text-sm text-base-content/60">No actions recorded yet.</p>}</section>
+   </section>
+  </div>
+ </div>
+}
