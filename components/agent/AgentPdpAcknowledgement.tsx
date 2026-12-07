@@ -78,7 +78,7 @@ export default function AgentPdpAcknowledgement() {
         </div>
         <div className="border-t border-base-300 p-4 sm:p-5">
           <button type="button" className="dui-btn dui-btn-primary w-full" disabled={!accepted || saving} onClick={() => void acknowledge()}>
-            {saving ? 'Menyimpan acknowledgement…' : 'Saya Memahami & Menyetujui'}
+            {saving ? 'Menyimpan acknowledgement…' : 'Saya Telah Membaca & Memahami'}
           </button>
           <p className="mt-2 text-center text-xs text-base-content/60">Konfirmasi dicatat beserta akun dan waktu (WIB) sebagai bukti acknowledgement.</p>
         </div>
