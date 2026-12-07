@@ -471,7 +471,7 @@ function D3FieldWizard({
   <div className="border-b border-primary/10 bg-gradient-to-r from-violet-50 to-fuchsia-50 px-4 py-4 sm:px-5">
    <div className="flex items-center justify-between gap-2">
     <span className="text-xs font-bold text-primary" >{progressDescription}</span>
-    <span className="text-xs font-semibold text-base-content/60">Step {index+1} of {totalSteps}</span>
+    <span className="text-xs font-semibold text-base-content/60">{tr('Step')} {index+1} of {totalSteps}</span>
    </div>
    <div className="mt-3 h-2 overflow-hidden rounded-full bg-violet-100" role="progressbar" aria-label="Field verification progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
     <div className="h-full rounded-full bg-primary transition-all" style={{width:percentage+'%'}}/>
@@ -480,9 +480,9 @@ function D3FieldWizard({
 
   <div className="space-y-5 p-4 sm:p-6">
    {isCapture&&<div className="space-y-4">
-    <div><p className="text-xs font-bold text-primary">Step 1 · Check-in</p><h2 className="mt-1 text-lg font-bold">Capture GPS &amp; Visit Time</h2><p className="mt-1 text-xs text-base-content/60">Ambil lokasi dan waktu kunjungan sebelum memulai checklist. Keduanya dicatat otomatis dan tidak akan muncul sebagai pertanyaan survei.</p></div>
-    <button type="button" disabled={disabled} onClick={()=>{setStepError('');onGps()}} className="dui-btn dui-btn-primary w-full">{customer.field.F05&&customer.field.F06?'Recapture GPS & Visit Time':'Capture GPS & Visit Time'}</button>
-    {customer.field.F05&&customer.field.F06&&<div role="status" className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm"><p className="font-bold text-success">GPS &amp; time captured</p><p className="mt-1 break-words text-xs">Location: {customer.field.F05}</p><p className="mt-1 text-xs">Visit time: {new Date(customer.field.F06).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})} WIB</p></div>}
+    <div><p className="text-xs font-bold text-primary">{tr('Step')} 1 · Check-in</p><h2 className="mt-1 text-lg font-bold">{tr('Capture GPS & Visit Time')}</h2><p className="mt-1 text-xs text-base-content/60">Ambil lokasi dan waktu kunjungan sebelum memulai checklist. Keduanya dicatat otomatis dan tidak akan muncul sebagai pertanyaan survei.</p></div>
+    <button type="button" disabled={disabled} onClick={()=>{setStepError('');onGps()}} className="dui-btn dui-btn-primary w-full">{customer.field.F05&&customer.field.F06?tr('Recapture GPS & Visit Time'):'Capture GPS & Visit Time'}</button>
+    {customer.field.F05&&customer.field.F06&&<div role="status" className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm"><p className="font-bold text-success">{tr('GPS & time captured')}</p><p className="mt-1 break-words text-xs">{tr('Location')}: {customer.field.F05}</p><p className="mt-1 text-xs">{tr('Visit time')}: {new Date(customer.field.F06).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})} WIB</p></div>}
    </div>}
 
    {question&&<div className="space-y-4" key={question.id}>
@@ -517,21 +517,21 @@ function D3FieldWizard({
    </div>}
 
    {isReview&&<div className="space-y-3">
-    <div><p className="text-xs font-bold text-primary">{tr("Final step")}</p><h2 className="mt-1 text-lg font-bold">Review &amp; submit Field Verification</h2></div>
+    <div><p className="text-xs font-bold text-primary">{tr("Final step")}</p><h2 className="mt-1 text-lg font-bold">{tr('Review & submit Field Verification')}</h2></div>
     {accessBlock ? <>
      <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
       <p className="font-bold text-warning">{tr("Inspection could not proceed")}</p>
       <p className="mt-1 text-sm">{accessBlock.reason}</p>
       <p className="mt-2 text-xs text-base-content/70">Save this outcome for follow-up. The customer will not be marked Verified. You do not need to answer technical questions or upload photos when access is unavailable.</p>
      </div>
-     <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?tr('Saving…'):tr('Save Unsuccessful Inspection')}</button>
+     <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?tr('Saving…'):tr(tr('Save Unsuccessful Inspection'))}</button>
      <button type="button" className="dui-btn dui-btn-outline w-full" onClick={()=>{setStep(1+activeQuestions.findIndex(q=>q.id===accessBlock.id));setStepError('')}}>{tr("Change access / consent answer")}</button>
     </> : <>
-     <p className="text-sm text-base-content/70">Please check the answers and photo evidence before submitting. You can go back to change any response.</p>
+     <p className="text-sm text-base-content/70">{tr('Please check the answers and photo evidence before submitting. You can go back to change any response.')}</p>
      <div className="rounded-xl bg-base-200/60 p-3 text-sm"><p className="mb-1">GPS and visit time: <strong>{customer.field.F05&&customer.field.F06?tr('Captured'):tr('Missing')}</strong></p><strong>{activeQuestions.filter(q=>!requires(q,customer.field)||String(customer.field[q.id]||'').trim()).length}/{activeQuestions.length}</strong> questions completed · <strong>{evidenceLabels.filter(label=>customer.evidence[label]).length}/{evidenceLabels.length}</strong> photos selected</div>
      {customer.field.F01!=='Ya'||customer.field.F02!=='Ya'||customer.field.F03!=='Granted'
        ? <p role="alert" className="rounded-xl bg-warning/10 p-3 text-sm">Confirm location visit, customer presence, and inspection permission before submitting.</p>
-       : <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?tr('Saving…'):tr('Submit Field Verification')}</button>}
+       : <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?tr('Saving…'):tr(tr('Submit Field Verification'))}</button>}
     </>}
     {disabled&&<p className="text-xs text-base-content/60">Only the assigned agent can submit the verification.</p>}
    </div>}
@@ -539,8 +539,8 @@ function D3FieldWizard({
    {stepError&&<p role="alert" className="rounded-lg bg-error/10 p-3 text-sm text-error">{stepError}</p>}
    {notice&&<p role="status" className="rounded-lg bg-primary/10 p-3 text-sm text-base-content">{notice}</p>}
    <div className="flex items-center justify-between gap-3 border-t border-base-200 pt-4">
-    <button type="button" disabled={index===0} className="dui-btn dui-btn-outline dui-btn-sm" onClick={()=>{setStep(i=>Math.max(0,i-1));setStepError('')}}>← Back</button>
-    {!isReview&&<button type="button" disabled={disabled} className="dui-btn dui-btn-primary dui-btn-sm" onClick={()=>advance()}>{question&&!requires(question,customer.field)?'Skip / Next':'Next'} →</button>}
+    <button type="button" disabled={index===0} className="dui-btn dui-btn-outline dui-btn-sm" onClick={()=>{setStep(i=>Math.max(0,i-1));setStepError('')}}>← {tr('Back')}</button>
+    {!isReview&&<button type="button" disabled={disabled} className="dui-btn dui-btn-primary dui-btn-sm" onClick={()=>advance()}>{question&&!requires(question,customer.field)?tr('Skip / Next'):tr('Next')} →</button>}
    </div>
   </div>
  </section>
