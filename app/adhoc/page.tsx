@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { getLocale } from '@/lib/i18n/server'
 import { redirect } from 'next/navigation'
 import { ArrowLeft, ArrowRight, ClipboardCheck, FolderKanban, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase-server'
@@ -8,6 +9,8 @@ import { createClient } from '@/lib/supabase-server'
  * Add future project cards here without changing the Workspace picker.
  */
 export default async function AdHocProjectPicker() {
+  const locale = await getLocale()
+  const tx = (en: string, id: string) => locale === 'id' ? id : en
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user?.email) redirect('/login?next=/adhoc')
@@ -44,16 +47,16 @@ export default async function AdHocProjectPicker() {
           <div className="relative flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/20"><FolderKanban size={21}/></span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-100">CRL Field Operations · Ad Hoc</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-100">{tx("CRL Field Operations · Ad Hoc","CRL Operasional Lapangan · Ad Hoc")}</p>
               <h1 className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">Pick your next project <span aria-hidden="true">✦</span></h1>
-              <p className="mt-1 max-w-lg text-xs leading-relaxed text-violet-50">Hi, {agent.agent_name || 'Team Member'}! Choose a project to explore its customers and workflows.</p>
+              <p className="mt-1 max-w-lg text-xs leading-relaxed text-violet-50">{tx('Hi,','Halo,')} {agent.agent_name || 'Team Member'}! {tx('Choose a project to explore its customers and workflows.','Pilih proyek untuk melihat pelanggan dan alur kerjanya.')}</p>
             </div>
           </div>
         </section>
 
         <div className="mb-3 mt-5 flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="text-sm font-extrabold text-slate-900">Available projects</h2><p className="text-xs text-slate-500">Choose a project to get started</p></div>
-          <span className="rounded-full bg-violet-200/70 px-3 py-1 text-[11px] font-bold text-violet-800">1 project</span>
+          <div><h2 className="text-sm font-extrabold text-slate-900">{tx("Available projects","Proyek tersedia")}</h2><p className="text-xs text-slate-500">{tx("Choose a project to get started","Pilih proyek untuk mulai")}</p></div>
+          <span className="rounded-full bg-violet-200/70 px-3 py-1 text-[11px] font-bold text-violet-800">{tx("1 project","1 proyek")}</span>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -63,14 +66,14 @@ export default async function AdHocProjectPicker() {
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-violet-600 text-white shadow-sm"><ClipboardCheck size={19}/></span>
               <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">Available</span>
             </div>
-            <span className="relative mt-3 text-[10px] font-bold uppercase tracking-wider text-violet-600">Installation QA</span>
-            <span className="relative mt-1 text-base font-extrabold leading-tight text-slate-900">D+3 Installation Survey</span>
+            <span className="relative mt-3 text-[10px] font-bold uppercase tracking-wider text-violet-600">{tx("Installation QA","QA Instalasi")}</span>
+            <span className="relative mt-1 text-base font-extrabold leading-tight text-slate-900">{tx("D+3 Installation Survey","Survei Instalasi D+3")}</span>
             <span className="relative mt-2 text-xs leading-relaxed text-slate-600">Remote Survey · Field Verification · Issues &amp; Follow-up</span>
             <span className="relative mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-violet-700">Open project <ArrowRight size={15} className="transition group-hover:translate-x-1"/></span>
           </Link>
         </div>
 
-        <p className="mt-4 flex items-start gap-2 text-[11px] text-slate-500"><ShieldCheck size={14} className="mt-0.5 shrink-0"/> Staging preview — live D+3 data and project-specific permissions are not yet configured.</p>
+        <p className="mt-4 flex items-start gap-2 text-[11px] text-slate-500"><ShieldCheck size={14} className="mt-0.5 shrink-0"/> {tx('Staging preview — live D+3 data and project-specific permissions are not yet configured.','Pratinjau staging — data langsung D+3 dan izin khusus proyek belum tersedia.')}</p>
       </div>
     </main>
   )
