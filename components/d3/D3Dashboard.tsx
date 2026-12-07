@@ -55,12 +55,12 @@ const examples:Case[]=[
 function countPct(count:number,total:number){return total?Math.round(count/total*100):0}
 function savedRemote(c:Case){return !!c.remoteCompleted||(c.history||[]).some(x=>/remote submitted|remote contact attempt/i.test(x))}
 function savedField(c:Case){return !!c.fieldCompleted||(c.history||[]).some(x=>/field submitted|field verification could not proceed/i.test(x))}
-function timeAgo(date:string){
+function timeAgo(date:string,locale:'en'|'id'){
  const delta=Math.max(0,Math.floor((Date.now()-new Date(date).getTime())/60000))
- if(!Number.isFinite(delta))return 'Recorded'
- if(delta<60)return delta<1?'Just now':delta+'m ago'
- if(delta<1440)return Math.floor(delta/60)+'h ago'
- return Math.floor(delta/1440)+'d ago'
+ if(!Number.isFinite(delta))return locale==='id'?'Tercatat':'Recorded'
+ if(delta<60)return delta<1?(locale==='id'?'Baru saja':'Just now'):delta+(locale==='id'?' menit lalu':'m ago')
+ if(delta<1440)return Math.floor(delta/60)+(locale==='id'?' jam lalu':'h ago')
+ return Math.floor(delta/1440)+(locale==='id'?' hari lalu':'d ago')
 }
 function displayStatus(c:Case){
  if((c.issues||[]).some(i=>i.status!=='Verified'))return 'Issue resolution required'
@@ -72,7 +72,7 @@ function displayStatus(c:Case){
 }
 
 export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
- const {tr}=useD3Translation()
+ const {tr,locale}=useD3Translation()
  const root='/d3/'+role
  const [cases,setCases]=useState<Case[]>([])
  const [loaded,setLoaded]=useState(false)
@@ -110,9 +110,9 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
  ]
  const stats=[
   {label:'Installation customers',value:total,href:root+'/customers',icon:Building2,tone:'bg-violet-100 text-violet-700',note:'D+3 assigned cases'},
-  {label:'Remote surveys',value:remoteRecorded,href:root+'/remote',icon:PhoneCall,tone:'bg-fuchsia-100 text-fuchsia-700',note:remoteCompleted+' completed'},
-  {label:'Field verifications',value:fieldRecorded,href:root+'/field',icon:ClipboardCheck,tone:'bg-sky-100 text-sky-700',note:fieldCompleted+' passed'},
-  {label:'Open issues',value:openIssues.length,href:root+'/issues',icon:Wrench,tone:'bg-amber-100 text-amber-700',note:resolvedIssues+' resolved / verified'},
+  {label:'Remote surveys',value:remoteRecorded,href:root+'/remote',icon:PhoneCall,tone:'bg-fuchsia-100 text-fuchsia-700',note:tr('Completed count').replace('{count}',String(remoteCompleted))},
+  {label:'Field verifications',value:fieldRecorded,href:root+'/field',icon:ClipboardCheck,tone:'bg-sky-100 text-sky-700',note:tr('Passed count').replace('{count}',String(fieldCompleted))},
+  {label:'Open issues',value:openIssues.length,href:root+'/issues',icon:Wrench,tone:'bg-amber-100 text-amber-700',note:tr('Resolved count').replace('{count}',String(resolvedIssues))},
  ]
  const recent=scoped.flatMap(c=>(c.history||[]).map((line,index)=>{
   const match=line.match(/^(\d{4}-\d{2}-\d{2}T\S+)\s*·\s*(.*)$/)
@@ -141,9 +141,9 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
   </header>
 
   <div className="flex flex-wrap items-center justify-between gap-2">
-   <p className="text-sm text-base-content/65">{tr("Operational overview")} <span className="font-semibold text-primary">· browser-session staging records</span></p>
-   {role==='superadmin'&&<label className="flex items-center gap-2 text-xs font-semibold">Circle
-    <select aria-label="Filter dashboard by circle" value={circle} onChange={e=>setCircle(e.target.value)} className="dui-select dui-select-bordered dui-select-sm rounded-xl"><option value="all">All circles</option>{circles.map(value=><option key={value} value={value}>{value}</option>)}</select>
+   <p className="text-sm text-base-content/65">{tr("Operational overview")} <span className="font-semibold text-primary">· {tr('browser-session staging records')}</span></p>
+   {role==='superadmin'&&<label className="flex items-center gap-2 text-xs font-semibold">{tr('Circle')}
+    <select aria-label="Filter dashboard by circle" value={circle} onChange={e=>setCircle(e.target.value)} className="dui-select dui-select-bordered dui-select-sm rounded-xl"><option value="all">{tr('All circles')}</option>{circles.map(value=><option key={value} value={value}>{value}</option>)}</select>
    </label>}
   </div>
 
@@ -157,7 +157,7 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
 
   <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
    <section className="rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm">
-    <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="flex items-center gap-2 text-lg font-bold"><TrendingUp size={19} className="text-primary"/> {tr("Installation QA funnel")}</h2><p className="mt-1 text-xs text-base-content/60">{tr("Track completion at each stage of the D+3 process.")}</p></div><span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{countPct(verified,total)}% verified</span></div>
+    <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="flex items-center gap-2 text-lg font-bold"><TrendingUp size={19} className="text-primary"/> {tr("Installation QA funnel")}</h2><p className="mt-1 text-xs text-base-content/60">{tr("Track completion at each stage of the D+3 process.")}</p></div><span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{countPct(verified,total)}% {tr('verified')}</span></div>
     <div className="mt-5 space-y-4">{funnel.map((f,i)=><div key={tr(f.label)}>
      <div className="mb-1.5 flex items-center justify-between gap-3 text-sm"><div><span className="font-semibold">{i+1}. {tr(f.label)}</span><span className="ml-2 text-xs text-base-content/50">{tr(f.description)}</span></div><strong className="tabular-nums">{f.value}</strong></div>
      <div className="h-2.5 overflow-hidden rounded-full bg-base-200"><div className={'h-full rounded-full transition-all '+f.tone} style={{width:countPct(f.value,total)+'%'}}/></div>
@@ -195,7 +195,7 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
     <h2 className="flex items-center gap-2 text-lg font-bold"><Activity size={18} className="text-primary"/> {tr("Recent activity")}</h2><p className="mt-1 text-xs text-base-content/60">{tr("Latest saved actions in this browser session.")}</p>
     <div className="mt-4 space-y-3">{recent.length?recent.map(e=><div key={e.id} className="flex gap-3 border-b border-base-200 pb-3 last:border-0">
      <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-violet-400"/>
-     <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{e.text}</p><p className="mt-1 text-xs text-base-content/55">{e.customer} · {e.caseId}</p></div><span className="shrink-0 text-[11px] text-base-content/50">{timeAgo(e.at)}</span>
+     <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{e.text}</p><p className="mt-1 text-xs text-base-content/55">{e.customer} · {e.caseId}</p></div><span className="shrink-0 text-[11px] text-base-content/50">{timeAgo(e.at,locale)}</span>
     </div>):<p className="rounded-xl bg-base-200/50 p-4 text-sm text-base-content/60">{tr("No recorded activity yet. Saved surveys and verifications will appear here.")}</p>}</div>
    </section>
   </div>
@@ -213,6 +213,6 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
     </Link>)}
    </div>
   </section>
-  <p className="text-center text-xs text-base-content/50">Staging demo only · Data remains in this browser session. D+3 records are not yet stored in Supabase.</p>
+  <p className="text-center text-xs text-base-content/50">{tr('Staging demo only')} · {tr('Data remains in this browser session. D+3 records are not yet stored in Supabase.')}</p>
  </main>
 }
