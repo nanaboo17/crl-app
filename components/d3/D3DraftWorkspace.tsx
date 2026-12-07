@@ -125,6 +125,7 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
  const [selected,setSelected]=useState('D3-DEMO-001')
  const [stage,setStage]=useState<Stage>('remote')
  const [submitting,setSubmitting]=useState(false)
+ const [photoPreviews,setPhotoPreviews]=useState<Record<string,string>>({})
  const [search,setSearch]=useState('')
  const [notice,setNotice]=useState('')
  const [reassignReason,setReassignReason]=useState('')
@@ -158,6 +159,15 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
   setCases(list=>[...list,created])
   setSelected(id);setNewCustomer('');setNewAccount('')
   setNotice('Demo installation routed automatically: '+newRegion+' → '+circle+'. Assign remote/field agents within that circle.')
+ }
+ function onEvidenceSelected(label:string,file:File|null){
+  const key=current.id+'::'+label
+  setPhotoPreviews(prev=>{
+   const previous=prev[key]
+   if(previous)URL.revokeObjectURL(previous)
+   return {...prev,[key]:file?URL.createObjectURL(file):''}
+  })
+  update({evidence:{...current.evidence,[label]:file?.name||''}})
  }
  function captureGps() {
   if(!navigator.geolocation){setNotice('GPS is unavailable on this device.');return}
@@ -272,8 +282,9 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
         <div className="grid gap-3 sm:grid-cols-2">
          {evidenceLabels.map(label=><label key={label} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-base-300 bg-base-200/50 p-3">
           <span className="flex items-center gap-2 text-xs font-black"><Camera size={17}/>{label} *</span>
-          <input type="file" accept="image/*" capture="environment" className="dui-file-input dui-file-input-bordered w-full" onChange={e=>update({evidence:{...current.evidence,[label]:e.target.files?.[0]?.name||''}})}/>
-          {current.evidence[label]&&<small className="text-success">{current.evidence[label]}</small>}
+          <input type="file" accept="image/*" capture="environment" className="dui-file-input dui-file-input-bordered w-full" onChange={e=>onEvidenceSelected(label,e.target.files?.[0]||null)}/>
+          {photoPreviews[current.id+'::'+label]&&<img src={photoPreviews[current.id+'::'+label]} alt={'Preview '+label} className="max-h-44 w-full rounded-xl object-contain"/>}
+          {current.evidence[label]&&<div className="flex items-center justify-between gap-2"><small className="min-w-0 truncate text-success">{current.evidence[label]}</small><button type="button" className="dui-btn dui-btn-outline dui-btn-xs" onClick={()=>onEvidenceSelected(label,null)}>Hapus</button></div>}
          </label>)}
         </div>
        </section>}
