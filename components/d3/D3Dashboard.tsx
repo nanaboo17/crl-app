@@ -10,16 +10,21 @@ import {
 type Issue={id:string;priority:string;description:string;status:string;owner:string}
 type Case={
  id:string;customer:string;account:string;region:string;circle?:string|null;site:string;
- activation:string;speed:string;remoteOwner:string;fieldOwner:string;
+ activation:string;speed:string;assignedAgent:string;
  remote:Record<string,string>;field:Record<string,string>;
  remoteCompleted:boolean;fieldCompleted:boolean;evidence:Record<string,string>;
  issues:Issue[];history:string[]
 }
+function normalizeCase(c:Case):Case {
+ const legacy=c as Case & {remoteOwner?:string;fieldOwner?:string}
+ const {remoteOwner:_remoteOwner,fieldOwner:_fieldOwner,...rest}=legacy
+ return {...rest,assignedAgent:legacy.assignedAgent||legacy.remoteOwner||legacy.fieldOwner||'Unassigned'}
+}
 const STORAGE_KEY='crl_d3_staging_draft_v1'
 const examples:Case[]=[
- {id:'D3-DEMO-001',customer:'Contoh Pelanggan A',account:'DEMO-000001',region:'EJ',circle:'JAVA',site:'DEMO-EJ-01',activation:'2026-12-04',speed:'100',remoteOwner:'Agent A',fieldOwner:'Agent B',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
- {id:'D3-DEMO-002',customer:'Contoh Pelanggan B',account:'DEMO-000002',region:'WJ',circle:'JAYA',site:'DEMO-WJ-02',activation:'2026-12-05',speed:'50',remoteOwner:'Agent C',fieldOwner:'Agent C',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
- {id:'D3-DEMO-003',customer:'Contoh Pelanggan C',account:'DEMO-000003',region:'06. North Sumatera',circle:'SUMATRA',site:'DEMO-NS-03',activation:'2026-12-03',speed:'300',remoteOwner:'Agent D',fieldOwner:'Agent E',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
+ {id:'D3-DEMO-001',customer:'Contoh Pelanggan A',account:'DEMO-000001',region:'EJ',circle:'JAVA',site:'DEMO-EJ-01',activation:'2026-12-04',speed:'100',assignedAgent:'Agent A',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
+ {id:'D3-DEMO-002',customer:'Contoh Pelanggan B',account:'DEMO-000002',region:'WJ',circle:'JAYA',site:'DEMO-WJ-02',activation:'2026-12-05',speed:'50',assignedAgent:'Agent C',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
+ {id:'D3-DEMO-003',customer:'Contoh Pelanggan C',account:'DEMO-000003',region:'06. North Sumatera',circle:'SUMATRA',site:'DEMO-NS-03',activation:'2026-12-03',speed:'300',assignedAgent:'Agent D',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
 ]
 function countPct(count:number,total:number){return total?Math.round(count/total*100):0}
 function savedRemote(c:Case){return !!c.remoteCompleted||(c.history||[]).some(x=>/remote submitted|remote contact attempt/i.test(x))}
@@ -49,7 +54,7 @@ export default function D3Dashboard({role}:{role:'agent'|'superadmin'}){
   try{
    const raw=sessionStorage.getItem(STORAGE_KEY)
    const parsed=raw?JSON.parse(raw):null
-   setCases(Array.isArray(parsed)&&parsed.length>=3?parsed:examples)
+   setCases(Array.isArray(parsed)&&parsed.length>=3?parsed.map(normalizeCase):examples)
   }catch{setCases(examples)}
   setLoaded(true)
  },[])
