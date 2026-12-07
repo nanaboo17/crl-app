@@ -375,16 +375,21 @@ function D3FieldWizard({
 }) {
  const [step,setStep]=useState(0)
  const [stepError,setStepError]=useState('')
- const activeQuestions=fieldQuestions.filter(q=>visible(q,customer.field))
- const totalSteps=activeQuestions.length+evidenceLabels.length+1
+ const activeQuestions=fieldQuestions.filter(q=>q.id!=='F05'&&q.id!=='F06'&&visible(q,customer.field))
+ const totalSteps=1+activeQuestions.length+evidenceLabels.length+1
  const index=Math.min(step,totalSteps-1)
- const question=index<activeQuestions.length?activeQuestions[index]:null
- const photoIndex=index-activeQuestions.length
+ const isCapture=index===0
+ const question=index>0&&index<=activeQuestions.length?activeQuestions[index-1]:null
+ const photoIndex=index-activeQuestions.length-1
  const photoLabel=photoIndex>=0&&photoIndex<evidenceLabels.length?evidenceLabels[photoIndex]:null
  const isReview=index===totalSteps-1
  const percentage=Math.round(((index+1)/totalSteps)*100)
 
  function advance(value?:string) {
+  if(isCapture&&(!customer.field.F05||!customer.field.F06)){
+   setStepError('Capture GPS dan waktu kunjungan terlebih dahulu.')
+   return
+  }
   if(question&&requires(question,customer.field)&&!String(value??customer.field[question.id]??'').trim()){
    setStepError('Lengkapi jawaban ini untuk melanjutkan.')
    return
@@ -401,7 +406,7 @@ function D3FieldWizard({
   setStepError('')
   if(autoNext)advance(value)
  }
- const progressDescription=isReview?'Review & submit':photoLabel?'Photo evidence':question?.section.split(' · ')[1]||'Field verification'
+ const progressDescription=isCapture?'Location check-in':isReview?'Review & submit':photoLabel?'Photo evidence':question?.section.split(' · ')[1]||'Field verification'
  return <section className="overflow-hidden rounded-2xl border border-primary/15 bg-base-100 shadow-sm">
   <div className="border-b border-primary/10 bg-gradient-to-r from-violet-50 to-fuchsia-50 px-4 py-4 sm:px-5">
    <div className="flex items-center justify-between gap-2">
@@ -414,6 +419,12 @@ function D3FieldWizard({
   </div>
 
   <div className="space-y-5 p-4 sm:p-6">
+   {isCapture&&<div className="space-y-4">
+    <div><p className="text-xs font-bold text-primary">Step 1 · Check-in</p><h2 className="mt-1 text-lg font-bold">Capture GPS &amp; Visit Time</h2><p className="mt-1 text-xs text-base-content/60">Ambil lokasi dan waktu kunjungan sebelum memulai checklist. Keduanya dicatat otomatis dan tidak akan muncul sebagai pertanyaan survei.</p></div>
+    <button type="button" disabled={disabled} onClick={()=>{setStepError('');onGps()}} className="dui-btn dui-btn-primary w-full">{customer.field.F05&&customer.field.F06?'Recapture GPS & Visit Time':'Capture GPS & Visit Time'}</button>
+    {customer.field.F05&&customer.field.F06&&<div role="status" className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm"><p className="font-bold text-success">GPS &amp; time captured</p><p className="mt-1 break-words text-xs">Location: {customer.field.F05}</p><p className="mt-1 text-xs">Visit time: {new Date(customer.field.F06).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})} WIB</p></div>}
+   </div>}
+
    {question&&<div className="space-y-4" key={question.id}>
     <div>
      <p className="text-xs font-bold text-primary">{question.id}</p>
@@ -429,7 +440,6 @@ function D3FieldWizard({
       </button>)}
      </div>:
      <div className="space-y-3">
-      {question.id==='F05'||question.id==='F06'?<button type="button" disabled={disabled} onClick={onGps} className="dui-btn dui-btn-outline dui-btn-sm w-full">Capture GPS &amp; visit time</button>:null}
       {question.id==='F30'?<textarea rows={3} disabled={disabled} value={customer.field[question.id]||''} onChange={e=>recordAnswer(question.id,e.target.value)} placeholder="Optional notes" className="dui-textarea dui-textarea-bordered w-full"/>:
        <input disabled={disabled} type={question.kind==='number'?'number':'text'} inputMode={question.kind==='number'?'decimal':undefined} value={customer.field[question.id]||''} onChange={e=>recordAnswer(question.id,e.target.value)} className="dui-input dui-input-bordered w-full" />}
      </div>}
@@ -451,7 +461,7 @@ function D3FieldWizard({
    {isReview&&<div className="space-y-3">
     <div><p className="text-xs font-bold text-primary">Final step</p><h2 className="mt-1 text-lg font-bold">Review &amp; submit Field Verification</h2></div>
     <p className="text-sm text-base-content/70">Please check the answers and photo evidence before submitting. You can go back to change any response.</p>
-    <div className="rounded-xl bg-base-200/60 p-3 text-sm"><strong>{activeQuestions.filter(q=>!requires(q,customer.field)||String(customer.field[q.id]||'').trim()).length}/{activeQuestions.length}</strong> questions completed · <strong>{evidenceLabels.filter(label=>customer.evidence[label]).length}/{evidenceLabels.length}</strong> photos selected</div>
+    <div className="rounded-xl bg-base-200/60 p-3 text-sm"><p className="mb-1">GPS and visit time: <strong>{customer.field.F05&&customer.field.F06?'Captured':'Missing'}</strong></p><strong>{activeQuestions.filter(q=>!requires(q,customer.field)||String(customer.field[q.id]||'').trim()).length}/{activeQuestions.length}</strong> questions completed · <strong>{evidenceLabels.filter(label=>customer.evidence[label]).length}/{evidenceLabels.length}</strong> photos selected</div>
     <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?'Saving…':'Submit Field Verification'}</button>
     {disabled&&<p className="text-xs text-base-content/60">Only the assigned agent can submit the verification.</p>}
    </div>}
