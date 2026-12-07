@@ -85,6 +85,13 @@ const id: Record<string,string> = {
  'No records match the selected filters.':'Tidak ada catatan yang cocok dengan filter.',
  'Remote Survey Completed':'Survei Telepon Selesai',
  'Open issue':'Kendala terbuka','Unable to inspect':'Tidak dapat diperiksa',
+ 'Completed count':'{count} selesai',
+ 'Passed count':'{count} lulus',
+ 'Resolved count':'{count} selesai / terverifikasi',
+ 'Recorded':'Tercatat',
+ 'Just now':'Baru saja',
+ 'Unmapped':'Belum dipetakan',
+
 
 }
 const englishQuestions: Record<string,string> = {
