@@ -522,18 +522,18 @@ function D3FieldWizard({
      <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
       <p className="font-bold text-warning">{tr("Inspection could not proceed")}</p>
       <p className="mt-1 text-sm">{accessBlock.reason}</p>
-      <p className="mt-2 text-xs text-base-content/70">Save this outcome for follow-up. The customer will not be marked Verified. You do not need to answer technical questions or upload photos when access is unavailable.</p>
+      <p className="mt-2 text-xs text-base-content/70">{tr('Save this outcome for follow-up. The customer will not be marked Verified. You do not need to answer technical questions or upload photos when access is unavailable.')}</p>
      </div>
-     <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?tr('Saving…'):tr(tr('Save Unsuccessful Inspection'))}</button>
+     <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?tr('Saving…'):tr('Save Unsuccessful Inspection')}</button>
      <button type="button" className="dui-btn dui-btn-outline w-full" onClick={()=>{setStep(1+activeQuestions.findIndex(q=>q.id===accessBlock.id));setStepError('')}}>{tr("Change access / consent answer")}</button>
     </> : <>
      <p className="text-sm text-base-content/70">{tr('Please check the answers and photo evidence before submitting. You can go back to change any response.')}</p>
-     <div className="rounded-xl bg-base-200/60 p-3 text-sm"><p className="mb-1">GPS and visit time: <strong>{customer.field.F05&&customer.field.F06?tr('Captured'):tr('Missing')}</strong></p><strong>{activeQuestions.filter(q=>!requires(q,customer.field)||String(customer.field[q.id]||'').trim()).length}/{activeQuestions.length}</strong> questions completed · <strong>{evidenceLabels.filter(label=>customer.evidence[label]).length}/{evidenceLabels.length}</strong> photos selected</div>
+     <div className="rounded-xl bg-base-200/60 p-3 text-sm"><p className="mb-1">{tr('GPS and visit time')}: <strong>{customer.field.F05&&customer.field.F06?tr('Captured'):tr('Missing')}</strong></p><strong>{activeQuestions.filter(q=>!requires(q,customer.field)||String(customer.field[q.id]||'').trim()).length}/{activeQuestions.length}</strong> {tr('questions completed')} · <strong>{evidenceLabels.filter(label=>customer.evidence[label]).length}/{evidenceLabels.length}</strong> {tr('photos selected')}</div>
      {customer.field.F01!=='Ya'||customer.field.F02!=='Ya'||customer.field.F03!=='Granted'
-       ? <p role="alert" className="rounded-xl bg-warning/10 p-3 text-sm">Confirm location visit, customer presence, and inspection permission before submitting.</p>
-       : <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?tr('Saving…'):tr(tr('Submit Field Verification'))}</button>}
+       ? <p role="alert" className="rounded-xl bg-warning/10 p-3 text-sm">{tr('Confirm location visit, customer presence, and inspection permission before submitting.')}</p>
+       : <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?tr('Saving…'):tr('Submit Field Verification')}</button>}
     </>}
-    {disabled&&<p className="text-xs text-base-content/60">Only the assigned agent can submit the verification.</p>}
+    {disabled&&<p className="text-xs text-base-content/60">{tr('Only the assigned agent can submit the verification.')}</p>}
    </div>}
 
    {stepError&&<p role="alert" className="rounded-lg bg-error/10 p-3 text-sm text-error">{stepError}</p>}
