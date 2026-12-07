@@ -18,7 +18,8 @@ type Case={
 function normalizeCase(c:Case):Case {
  const legacy=c as Case & {remoteOwner?:string;fieldOwner?:string}
  const {remoteOwner:_remoteOwner,fieldOwner:_fieldOwner,...rest}=legacy
- return {...rest,assignedAgent:legacy.assignedAgent||legacy.remoteOwner||legacy.fieldOwner||'Unassigned'}
+ const owner=legacy.assignedAgent||legacy.remoteOwner||legacy.fieldOwner||'Unassigned'
+ return {...rest,assignedAgent:owner,issues:(rest.issues||[]).map(issue=>({...issue,owner}))}
 }
 const STORAGE_KEY='crl_d3_staging_draft_v1'
 const examples:Case[]=[
