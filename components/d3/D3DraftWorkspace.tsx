@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Camera, CheckCircle2, ClipboardCheck, FileImage, Phone, Save, ShieldAlert, Wrench } from 'lucide-react'
+import { ArrowLeftRight, Camera, CheckCircle2, ClipboardCheck, FileImage, Phone, Save, ShieldAlert, Wrench } from 'lucide-react'
+import crlForm from '@/app/agent/customers/[customerId]/pre-visit/page.module.css'
 
 type Stage = 'remote' | 'field'
 type Question = { id: string; section: string; label: string; kind?: 'select' | 'text' | 'number' | 'date' | 'file'; options?: string[]; required?: boolean }
@@ -115,7 +116,7 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
  const routeParams = useSearchParams()
  const section = routeParams.get('section')
  useEffect(()=>{
-   if(section==='remote'||section==='field'){setStage(section);setStepIndex(0)}
+   if(section==='remote'||section==='field'){setStage(section)}
    if(section==='issues'||section==='assignments') {
      requestAnimationFrame(()=>document.getElementById(section==='issues'?'d3-issues':'d3-assignments')?.scrollIntoView({behavior:'smooth',block:'start'}))
    }
@@ -123,8 +124,6 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
  const [cases,setCases]=useState<Case[]>(initialCases.map(withCircle))
  const [selected,setSelected]=useState('D3-DEMO-001')
  const [stage,setStage]=useState<Stage>('remote')
- const [stepIndex,setStepIndex]=useState(0)
- const [previews,setPreviews]=useState<Record<string,string>>({})
  const [submitting,setSubmitting]=useState(false)
  const [search,setSearch]=useState('')
  const [notice,setNotice]=useState('')
@@ -142,8 +141,6 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
  const answers=stage==='remote'?current.remote:current.field
  const questions=stage==='remote'?remoteQuestions:fieldQuestions
  const sections=Array.from(new Set(questions.map(q=>q.section)))
- const activeSection=sections[Math.min(stepIndex,sections.length-1)]
- const sectionQuestions=questions.filter(q=>q.section===activeSection&&visible(q,answers))
  const answered=questions.filter(q=>requires(q,answers)&&visible(q,answers)&&String(answers[q.id]||'').trim()).length
  const requiredCount=questions.filter(q=>requires(q,answers)&&visible(q,answers)).length
  const update=(patch:Partial<Case>)=>setCases(list=>list.map(c=>c.id===current.id?withCircle({...c,...patch}):c))
@@ -169,19 +166,13 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
     setNotice('GPS and timestamp captured for demo inspection.')
   },err=>setNotice('GPS capture failed: '+err.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0})
  }
- function goNextStep(){
-  const missing=sectionQuestions.filter(q=>requires(q,answers)&&!String(answers[q.id]||'').trim())
-  if(missing.length){setNotice('Lengkapi pertanyaan wajib di langkah ini: '+missing.map(q=>q.id).join(', '));return}
-  setNotice('')
-  setStepIndex(i=>Math.min(i+1,sections.length-1))
- }
  function recordContactAttempt(){
   const status=current.remote.R01
   if(!status||status==='Berhasil'){setNotice('Pilih hasil kontak yang tidak berhasil pada R01.');return}
   update({history:[...current.history,new Date().toISOString()+' · Remote contact attempt: '+status]})
   setNotice('Upaya kontak tersimpan sebagai riwayat. Remote survey tetap Pending dan wajib diulang.')
  }
- function changeStage(next:Stage){setStage(next);setStepIndex(0);setNotice('')}
+ function changeStage(next:Stage){setStage(next);setNotice('')}
  function submitStage() {
   if(submitting)return
   setSubmitting(true)
@@ -221,43 +212,80 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
    <section className="min-w-0 space-y-4">
     <div className="rounded-2xl border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-xs text-base-content/60">{current.id} · {current.site}</p><h2 className="text-xl font-black">{current.customer}</h2><p className="text-sm text-base-content/60">Activation: {current.activation} · D+3: {dueDate(current.activation)} · Package: {current.speed} Mbps · Circle: {current.circle||'UNMAPPED'}</p></div><span className="h-fit rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">{caseStatus(current)}</span></div><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Remote owner</p><p className="font-bold">{current.remoteOwner}</p><p className="text-xs">{current.remoteCompleted?'Completed':'Not complete'}</p></div><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Field owner</p><p className="font-bold">{current.fieldOwner}</p><p className="text-xs">{current.fieldCompleted?'Passed':'Not passed'}</p></div></div></div>
     <div className="rounded-2xl border border-base-300 bg-base-100 p-4">
-     <div className="mb-5 grid grid-cols-2 gap-2 rounded-2xl bg-base-200 p-2">
-       <button type="button" className={'flex min-h-14 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition '+(stage==='remote'?'bg-primary text-primary-content shadow-md':'bg-base-100 text-base-content')} onClick={()=>changeStage('remote')}><Phone size={18}/> 01 · Remote Survey</button>
-       <button type="button" className={'flex min-h-14 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition '+(stage==='field'?'bg-primary text-primary-content shadow-md':'bg-base-100 text-base-content')} onClick={()=>changeStage('field')}><ClipboardCheck size={18}/> 02 · Field Verification</button>
+     <div className="mb-4 flex flex-wrap gap-2">
+      <button type="button" className={'dui-btn '+(stage==='remote'?'dui-btn-primary':'dui-btn-outline')} onClick={()=>changeStage('remote')}><Phone size={17}/> Survei Telepon</button>
+      <button type="button" className={'dui-btn '+(stage==='field'?'dui-btn-primary':'dui-btn-outline')} onClick={()=>changeStage('field')}><ClipboardCheck size={17}/> Verifikasi Lapangan</button>
      </div>
-     <div className="mb-5 space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-       <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-black uppercase tracking-widest text-primary">CRL-STYLE GUIDED SURVEY</p><h3 className="text-xl font-black">{stage==='remote'?'Survei Pelanggan D+3':'Verifikasi Instalasi D+3'}</h3></div><span className="dui-badge dui-badge-primary dui-badge-outline">Langkah {stepIndex+1} dari {sections.length}</span></div>
-       <p className="text-xs text-base-content/70">{stage==='remote'?'Hubungi pelanggan, catat pengalaman instalasi dan kondisi layanan tiga hari pertama.':'Periksa instalasi, perangkat dan kualitas koneksi secara langsung.'}</p>
-       <div className="h-2 overflow-hidden rounded-full bg-base-300"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${((stepIndex+1)/sections.length)*100}%`}} /></div>
-       <div className="flex flex-wrap gap-1.5">{sections.map((section,index)=><button key={section} type="button" onClick={()=>{setStepIndex(index);setNotice('')}} aria-current={stepIndex===index?'step':undefined} className={'rounded-full border px-3 py-2 text-xs font-bold transition '+(stepIndex===index?'border-primary bg-primary text-primary-content':'border-base-300 bg-base-100 text-base-content/70 hover:border-primary/40')}>{index+1}. {section.split(' · ')[1]||section}</button>)}</div>
-       <p className="text-xs text-base-content/60">{answered} dari {requiredCount} jawaban wajib telah diisi · Draft tersimpan otomatis di sesi browser.</p>
-     </div>
-     <section aria-label={activeSection} className="dui-card mb-5 border border-base-300 bg-base-100 shadow-sm">
-      <div className="dui-card-body gap-5">
-       <div className="flex items-center gap-3 border-b border-base-300 pb-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary font-black text-primary-content">{stepIndex+1}</span><div><h3 className="text-lg font-black">{activeSection.split(' · ')[1]||activeSection}</h3><p className="text-xs text-base-content/60">Pilih jawaban yang paling sesuai dengan kondisi pelanggan.</p></div></div>
-       {sectionQuestions.map(q=><div key={q.id} className="dui-fieldset gap-2 border-b border-base-200 pb-5 last:border-0 last:pb-0">
-        <label className="dui-fieldset-label !justify-start !text-sm !font-bold" htmlFor={'d3-'+q.id}><span className="mr-2 rounded-lg bg-base-200 px-2 py-1 font-mono text-xs font-bold text-primary">{q.id}</span>{q.label}{requires(q,answers)&&<span className="text-error"> *</span>}</label>
-        {q.options?
-         <div role="group" aria-label={q.label} className={'grid gap-2 '+(q.options.length<=3?'grid-cols-2 sm:grid-cols-3':'grid-cols-2 sm:grid-cols-3')}>
-          {q.options.map(o=><button key={o} type="button" aria-pressed={answers[q.id]===o} onClick={()=>updateAnswer(q.id,o)} className={'min-h-12 rounded-xl border-2 px-3 py-3 text-left text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary '+(answers[q.id]===o?'border-primary bg-primary/10 text-primary shadow-sm':'border-base-300 bg-base-100 text-base-content hover:border-primary/40')}>{answers[q.id]===o?<CheckCircle2 size={16} className="mr-2 inline"/>:null}{o}</button>)}
-         </div>:
-         q.kind==='text'&&(['R05a','R09a','R16','R21','F30'].includes(q.id))?<textarea id={'d3-'+q.id} rows={3} className="dui-textarea dui-textarea-bordered w-full" value={answers[q.id]||''} onChange={e=>updateAnswer(q.id,e.target.value)} placeholder="Tuliskan detailnya..." />:
-         <input id={'d3-'+q.id} className="dui-input dui-input-bordered min-h-12 w-full" type={q.kind==='number'?'number':q.kind==='date'?'datetime-local':'text'} value={answers[q.id]||''} onChange={e=>updateAnswer(q.id,e.target.value)} placeholder={q.kind==='number'?'Masukkan hasil pengukuran':'Isi jawaban'} />}
-       </div>)}
-       {stage==='remote'&&stepIndex===0&&answers.R01&&answers.R01!=='Berhasil'&&
-         <div className="dui-alert dui-alert-warning flex-col items-start"><ShieldAlert size={19}/><p className="text-sm">Pelanggan belum berhasil dihubungi. Simpan upaya kontak; survei tetap Pending dan dapat dilanjutkan pada kontak berikutnya.</p><button type="button" className="dui-btn dui-btn-outline" onClick={recordContactAttempt}>Simpan Upaya Kontak</button></div>}
-       {stage==='field'&&stepIndex===0&&<div className="rounded-xl border border-info/30 bg-info/5 p-3"><button type="button" className="dui-btn dui-btn-outline w-full" onClick={captureGps}>Capture GPS & Waktu Kunjungan</button><p className="mt-2 text-xs text-base-content/60">Gunakan izin lokasi perangkat. Hasil GPS dan waktu akan mengisi F05 dan F06 otomatis.</p></div>}
+     <div className={crlForm.form}>
+      <div className={crlForm.customerCard}>
+       <span>DATA PELANGGAN · D+3 INSTALLATION</span>
+       <strong>{current.customer}</strong>
+       <small>Billing Account: {current.account} · Site: {current.site} · Region: {current.region} · Circle: {current.circle||'Belum dipetakan'}</small>
+       <small>Instalasi: {current.activation} · Target D+3: {dueDate(current.activation)} · Paket: {current.speed} Mbps</small>
+       <small>Remote: {current.remoteOwner} · Field: {current.fieldOwner}</small>
       </div>
-     </section>
-     {stage==='field'&&stepIndex===sections.length-1&&
-      <section className="dui-card mb-5 border border-base-300 bg-base-100 shadow-sm"><div className="dui-card-body gap-4"><div className="flex items-center gap-2"><Camera className="text-primary" size={22}/><div><h3 className="font-black">Bukti Foto Kunjungan</h3><p className="text-xs text-base-content/60">Enam kategori wajib seperti form Visit CRL. Prototype hanya mencatat nama file; foto tidak diunggah ke server.</p></div></div><div className="grid gap-3 sm:grid-cols-2">{evidenceLabels.map(label=><label key={label} className="block rounded-xl border-2 border-dashed border-base-300 bg-base-200/50 p-3"><span className="mb-2 flex items-center gap-2 text-sm font-bold"><FileImage size={16} className="text-primary"/>{label} <span className="text-error">*</span></span><input type="file" accept="image/*" capture="environment" className="dui-file-input dui-file-input-bordered w-full max-w-full" onChange={e=>update({evidence:{...current.evidence,[label]:e.target.files?.[0]?.name||''}})}/>{current.evidence[label]&&<p className="mt-2 text-xs font-semibold text-success">✓ {current.evidence[label]}</p>}</label>)}</div></div></section>}
-     {notice&&<div role="status" className="dui-alert dui-alert-info mb-4 text-sm">{notice}</div>}
-     <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-base-300 bg-base-100/95 p-3 shadow-xl backdrop-blur">
-       <button type="button" className="dui-btn dui-btn-outline min-w-28" disabled={stepIndex===0} onClick={()=>{setStepIndex(i=>Math.max(0,i-1));setNotice('')}}><ArrowLeft size={17}/> Sebelumnya</button>
-       <span className="hidden text-xs font-semibold text-base-content/60 sm:block">Langkah {stepIndex+1}/{sections.length}</span>
-       {stepIndex<sections.length-1?
-         <button type="button" className="dui-btn dui-btn-primary min-w-32" onClick={goNextStep}>Selanjutnya <ArrowRight size={17}/></button>:
-         <button type="button" className="dui-btn dui-btn-primary min-w-32" onClick={submitStage} disabled={submitting||role==='superadmin'}>{submitting?<span className="dui-loading dui-loading-spinner dui-loading-sm"/>:<CheckCircle2 size={17}/>} {submitting?'Menyimpan...':'Kirim '+(stage==='remote'?'Survei':'Verifikasi')}</button>}
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-base-100 px-2 py-1 text-xs font-semibold text-base-content/60">
+       <span>{stage==='remote'?'Survei pelanggan D+3':'Pemeriksaan instalasi D+3'}</span>
+       <span>{answered}/{requiredCount} pertanyaan wajib diisi</span>
+      </div>
+      {sections.map((section,index)=>{
+        const visibleQuestions=questions.filter(q=>q.section===section&&visible(q,answers))
+        if(!visibleQuestions.length)return null
+        return <section key={section} className={crlForm.stepCard}>
+         <div className={crlForm.stepTitle}>
+          <span>{index+1}</span>
+          <div><h2>{section.split(' · ')[1]||section}</h2>
+           <p>{stage==='remote'?'Jawab sesuai informasi yang disampaikan pelanggan.':'Isi sesuai hasil pemeriksaan langsung di lokasi.'}</p>
+          </div>
+         </div>
+         {visibleQuestions.map(q=>q.options?
+          <div key={q.id} className={crlForm.question}>
+           <label>{q.label}{requires(q,answers)?' *':''}</label>
+           <div className={crlForm.choiceGrid} role="group" aria-label={q.label}>
+            {q.options.map(option=><button type="button" key={option} aria-pressed={answers[q.id]===option}
+              className={answers[q.id]===option?crlForm.selected:''}
+              onClick={()=>updateAnswer(q.id,option)}>{option}</button>)}
+           </div>
+          </div>
+          :<div key={q.id} className={crlForm.field}>
+           <label htmlFor={'d3-'+q.id}>{q.label}{requires(q,answers)?' *':''}</label>
+           {q.kind==='text'&&['R05a','R09a','R16','R21','F30'].includes(q.id)?
+             <textarea id={'d3-'+q.id} rows={3} value={answers[q.id]||''} onChange={e=>updateAnswer(q.id,e.target.value)}/>:
+             <input id={'d3-'+q.id} type={q.kind==='number'?'number':q.kind==='date'?'datetime-local':'text'}
+             value={answers[q.id]||''} onChange={e=>updateAnswer(q.id,e.target.value)} />}
+          </div>)}
+         {stage==='remote'&&index===0&&answers.R01&&answers.R01!=='Berhasil'&&<div className="mt-4 space-y-3">
+           <div className={crlForm.statusBox}><span>Hasil Kontak</span><strong>Belum berhasil dihubungi</strong><small>Simpan percobaan kontak. Survei telepon tetap pending.</small></div>
+           <button type="button" className="dui-btn dui-btn-outline w-full" onClick={recordContactAttempt}>Simpan Upaya Kontak</button>
+         </div>}
+         {stage==='field'&&index===0&&<div className="mt-4 space-y-2">
+           <button type="button" className="dui-btn dui-btn-outline w-full" onClick={captureGps}>Ambil GPS & Waktu Kunjungan</button>
+           <p className="text-xs text-base-content/60">Sama seperti form Visit CRL, lokasi diambil dari perangkat saat kunjungan.</p>
+         </div>}
+        </section>
+      })}
+      {stage==='field'&&<section className={crlForm.stepCard}>
+        <div className={crlForm.stepTitle}><span>{sections.length+1}</span><div>
+         <h2>Bukti Foto Kunjungan</h2>
+         <p>Pilih foto untuk keenam kategori pemeriksaan. Prototype hanya menyimpan nama file dalam sesi browser.</p>
+        </div></div>
+        <div className="grid gap-3 sm:grid-cols-2">
+         {evidenceLabels.map(label=><label key={label} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-base-300 bg-base-200/50 p-3">
+          <span className="flex items-center gap-2 text-xs font-black"><Camera size={17}/>{label} *</span>
+          <input type="file" accept="image/*" capture="environment" className="dui-file-input dui-file-input-bordered w-full" onChange={e=>update({evidence:{...current.evidence,[label]:e.target.files?.[0]?.name||''}})}/>
+          {current.evidence[label]&&<small className="text-success">{current.evidence[label]}</small>}
+         </label>)}
+        </div>
+       </section>}
+      <section className={crlForm.stepCard}>
+       <div className={crlForm.stepTitle}><span>✓</span><div><h2>Penutupan</h2><p>Status dihitung dari hasil survei, pemeriksaan dan kendala terbuka.</p></div></div>
+       <div className={crlForm.statusBox}><span>Status D+3</span><strong>{caseStatus(current)}</strong><small>Kedua tahap tetap wajib diselesaikan untuk status Verified.</small></div>
+      </section>
+      {notice&&<div role="status" className={crlForm.error}>{notice}</div>}
+      <button type="button" className={crlForm.submitButton} onClick={submitStage} disabled={submitting||role==='superadmin'}>
+       {submitting?'Menyimpan…':stage==='remote'?'Simpan Survei Telepon':'Simpan Verifikasi Lapangan'}
+      </button>
+      <p className="text-center text-xs text-base-content/60"><Save size={14} className="mr-1 inline"/>Draft tersimpan di browser untuk kebutuhan review staging.</p>
      </div>
     </div>
     <div className="grid gap-4 xl:grid-cols-2">
