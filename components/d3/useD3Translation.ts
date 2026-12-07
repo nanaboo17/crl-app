@@ -70,6 +70,22 @@ const id: Record<string,string> = {
  'Issue & escalation':'Kendala & Eskalasi','Add issue':'Tambah kendala',
  'Case agent reassignment':'Pengalihan Agen Kasus','Reassign case agent':'Alihkan Agen Kasus',
  'Audit history (demo)':'Riwayat Audit (demo)',
+ 'Saving…':'Menyimpan…','Skip / Next':'Lewati / Lanjut','Captured':'Tersimpan','Missing':'Belum ada',
+ 'STAGING · Session data':'STAGING · Data sesi','questions completed':'pertanyaan selesai','photos selected':'foto dipilih',
+ 'GPS and visit time':'GPS dan waktu kunjungan',
+ 'Confirm location visit, customer presence, and inspection permission before submitting.':'Konfirmasi kunjungan lokasi, keberadaan pelanggan, dan izin inspeksi sebelum mengirim.',
+ 'Only the assigned agent can submit the verification.':'Hanya agen yang ditugaskan yang dapat mengirim verifikasi.',
+ 'Save this outcome for follow-up. The customer will not be marked Verified. You do not need to answer technical questions or upload photos when access is unavailable.':'Simpan hasil ini untuk tindak lanjut. Pelanggan tidak ditandai Terverifikasi. Tidak perlu menjawab pertanyaan teknis atau mengunggah foto jika akses tidak tersedia.',
+ 'D+3 Installation QA · Staging':'QA Instalasi D+3 · Staging',
+ 'D+3 staging demonstration — records are stored only in this browser session.':'Demo staging D+3 — catatan hanya disimpan dalam sesi browser ini.',
+ 'Data remains in this browser session. D+3 records are not yet stored in Supabase.':'Data tetap di sesi browser ini. Catatan D+3 belum tersimpan di Supabase.',
+ 'Only customers with a saved Remote Survey record are listed.':'Hanya pelanggan dengan catatan Survei Telepon tersimpan yang ditampilkan.',
+ 'Only customers with a saved Field Verification record are listed.':'Hanya pelanggan dengan catatan Verifikasi Lapangan tersimpan yang ditampilkan.',
+ 'Only customers with a saved Issue & Follow-up record are listed.':'Hanya pelanggan dengan catatan Kendala & Tindak Lanjut tersimpan yang ditampilkan.',
+ 'No records match the selected filters.':'Tidak ada catatan yang cocok dengan filter.',
+ 'Remote Survey Completed':'Survei Telepon Selesai',
+ 'Open issue':'Kendala terbuka','Unable to inspect':'Tidak dapat diperiksa',
+
 }
 const englishQuestions: Record<string,string> = {
  'Apakah pelanggan berhasil dihubungi?':'Was the customer successfully contacted?',
