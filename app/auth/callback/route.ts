@@ -76,5 +76,5 @@ export async function GET(request: Request) {
     console.warn('Failed to record account login history:', loginHistoryError.message)
   }
 
-  return NextResponse.redirect(`${origin}${next || rolePath(agent.role as AppRole)}`)
+  return NextResponse.redirect(`${origin}${next || '/workspace'}`)
 }
