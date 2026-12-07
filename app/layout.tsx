@@ -1,6 +1,7 @@
 import localFont from 'next/font/local'
 import './globals.css'
 import './theme-overrides.css'
+import './d3-theme.css'
 import './illustrations.css'
 import './indosat-font-override.css'
 import AppProviders from '@/components/providers/AppProviders'
