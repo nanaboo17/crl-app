@@ -448,7 +448,7 @@ function D3FieldWizard({
 
    {photoLabel&&<div className="space-y-4" key={photoLabel}>
     <div><p className="text-xs font-bold text-primary">Photo {photoIndex+1} of {evidenceLabels.length}</p><h2 className="mt-1 text-lg font-bold">{photoLabel} <span className="text-error">*</span></h2><p className="mt-1 text-xs text-base-content/60">Upload or capture one evidence photo to proceed.</p></div>
-    <D3PhotoCapture label={photoLabel} disabled={disabled} onPhoto={file=>{
+    <D3PhotoCapture label={photoLabel} customerId={customer.account} gps={customer.field.F05||''} disabled={disabled} onPhoto={file=>{
      onEvidence(photoLabel,file)
      setStepError('')
      setStep(i=>Math.min(i+1,totalSteps-1))
