@@ -112,8 +112,8 @@ function autoIssues(c:Case,stage:Stage) {
  return result
 }
 export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
- const sections = useSearchParams()
- const section = sections.get('section')
+ const routeParams = useSearchParams()
+ const section = routeParams.get('section')
  useEffect(()=>{
    if(section==='remote'||section==='field'){setStage(section);setStepIndex(0)}
    if(section==='issues'||section==='assignments') {
