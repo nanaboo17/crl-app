@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { useD3Translation } from '@/components/d3/useD3Translation'
 import { ArrowLeftRight, Camera, CheckCircle2, ClipboardCheck, FileImage, Phone, Save, ShieldAlert, Wrench } from 'lucide-react'
 import crlForm from '@/app/agent/customers/[customerId]/pre-visit/page.module.css'
 import D3PhotoCapture from '@/components/d3/D3PhotoCapture'
@@ -126,6 +127,7 @@ function autoIssues(c:Case,stage:Stage) {
  return result
 }
 export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'|'superadmin';formStage?:'remote'|'field';pageView?:'survey'|'issues'|'assignments'}) {
+ const {tr,q}=useD3Translation()
  const routeParams = useSearchParams()
  const section = routeParams.get('section')
  const caseId = routeParams.get('case')
@@ -270,9 +272,9 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
    {fieldSubmission ? <section className="overflow-hidden rounded-3xl border border-success/20 bg-base-100 shadow-md">
     <div className="bg-gradient-to-br from-emerald-50 via-white to-violet-50 px-6 py-10 text-center sm:px-10">
      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><CheckCircle2 size={34}/></div>
-     <p className="mt-4 text-xs font-bold uppercase tracking-[.14em] text-emerald-700">Record saved</p>
-     <h2 className="mt-2 text-2xl font-black text-base-content">{fieldSubmission.kind==='unsuccessful'?'Unsuccessful Inspection Saved':fieldSubmission.kind==='review'?'Field Verification Submitted':'Field Verification Completed'}</h2>
-     <p className="mt-3 text-sm text-base-content/70">{fieldSubmission.kind==='unsuccessful'?'The inspection outcome has been recorded for follow-up. The customer has not been marked Verified.':fieldSubmission.kind==='review'?'Your inspection was submitted and requires technical review or issue resolution. The customer has not been marked Verified.':'The field verification was successfully submitted.'}</p>
+     <p className="mt-4 text-xs font-bold uppercase tracking-[.14em] text-emerald-700">{tr("Record saved")}</p>
+     <h2 className="mt-2 text-2xl font-black text-base-content" >{tr(fieldSubmission.kind==='unsuccessful'?'Unsuccessful Inspection Saved':fieldSubmission.kind==='review'?'Field Verification Submitted':'Field Verification Completed')}</h2>
+     <p className="mt-3 text-sm text-base-content/70" >{tr(fieldSubmission.kind==='unsuccessful'?'The inspection outcome has been recorded for follow-up. The customer has not been marked Verified.':fieldSubmission.kind==='review'?'Your inspection was submitted and requires technical review or issue resolution. The customer has not been marked Verified.':'The field verification was successfully submitted.')}</p>
      {fieldSubmission.reason&&<p className="mx-auto mt-4 max-w-lg rounded-xl border border-warning/25 bg-warning/10 p-3 text-sm">{fieldSubmission.reason}</p>}
      <div className="mx-auto mt-5 max-w-md rounded-xl border border-base-300 bg-base-100 px-4 py-3 text-left text-sm">
       <p className="font-bold">{current.customer}</p>
@@ -280,8 +282,8 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
       <p className="text-base-content/60">Case ID: {current.id}</p>
      </div>
      <div className="mx-auto mt-6 flex max-w-md flex-col gap-2 sm:flex-row">
-      <Link href={root+'/field'} className="dui-btn dui-btn-primary flex-1">Back to Field Records</Link>
-      <Link href={root+'/customers?case='+encodeURIComponent(current.id)} className="dui-btn dui-btn-outline flex-1">Customer Details</Link>
+      <Link href={root+'/field'} className="dui-btn dui-btn-primary flex-1">{tr("Back to Field Records")}</Link>
+      <Link href={root+'/customers?case='+encodeURIComponent(current.id)} className="dui-btn dui-btn-outline flex-1">{tr("Customer Details")}</Link>
      </div>
     </div>
     <p className="border-t border-base-200 px-5 py-3 text-center text-xs text-base-content/60">Saved in this browser session for staging review. Not yet stored in Supabase.</p>
@@ -300,7 +302,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
   </main>
  )
  return <div className="mx-auto max-w-7xl space-y-5 px-3 py-6 text-base-content sm:px-6">
-  <div className="flex flex-wrap gap-2"><Link className="dui-btn dui-btn-outline" href={root+'/customers'}>← Installation Customers</Link><Link className="dui-btn dui-btn-outline" href={root+'/remote?case='+encodeURIComponent(current.id)}>Remote Survey</Link><Link className="dui-btn dui-btn-outline" href={root+'/field?case='+encodeURIComponent(current.id)}>Field Verification</Link></div>
+  <div className="flex flex-wrap gap-2"><Link className="dui-btn dui-btn-outline" href={root+'/customers'}>← Installation Customers</Link><Link className="dui-btn dui-btn-outline" href={root+'/remote?case='+encodeURIComponent(current.id)}>{tr("Remote Survey")}</Link><Link className="dui-btn dui-btn-outline" href={root+'/field?case='+encodeURIComponent(current.id)}>{tr("Field Verification")}</Link></div>
   <header className="rounded-3xl border border-violet-200 bg-gradient-to-r from-violet-100 via-amber-50 to-sky-100 p-5 text-slate-800 shadow-sm sm:p-7">
    <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-[.16em] text-violet-700">CRL FIELD APP · STAGING PROTOTYPE</p><h1 className="mt-1 text-3xl font-black tracking-tight">D+3 Installation QA</h1><p className="mt-2 text-sm text-slate-600">Mandatory remote + field inspection · Flexible ownership · Technical evidence · Escalation</p></div><span className="rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">DEMO DATA ONLY</span></div>
   </header>
@@ -316,7 +318,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
       </select>
     </label>
     {(pageView==='issues'||pageView==='assignments')&&notice&&<div className="dui-alert dui-alert-info text-sm" role="status">{notice}</div>}
-    <div className="rounded-2xl border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-xs text-base-content/60">{current.id} · {current.site}</p><h2 className="text-xl font-black">{current.customer}</h2><p className="text-sm text-base-content/60">Activation: {current.activation} · D+3: {dueDate(current.activation)} · Package: {current.speed} Mbps · Circle: {current.circle||'UNMAPPED'}</p></div><span className="h-fit rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">{caseStatus(current)}</span></div><div className="mt-4 rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Assigned agent (Remote + Field)</p><p className="font-bold">{current.assignedAgent}</p><p className="text-xs">Remote: {current.remoteCompleted?'Completed':'Pending'} · Field: {current.fieldCompleted?'Passed':'Pending'}</p></div></div>
+    <div className="rounded-2xl border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-xs text-base-content/60">{current.id} · {current.site}</p><h2 className="text-xl font-black">{current.customer}</h2><p className="text-sm text-base-content/60">Activation: {current.activation} · D+3: {dueDate(current.activation)} · Package: {current.speed} Mbps · Circle: {current.circle||'UNMAPPED'}</p></div><span className="h-fit rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">{caseStatus(current)}</span></div><div className="mt-4 rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">{tr("Assigned agent (Remote + Field)")}</p><p className="font-bold">{current.assignedAgent}</p><p className="text-xs">Remote: {current.remoteCompleted?'Completed':'Pending'} · Field: {current.fieldCompleted?'Passed':'Pending'}</p></div></div>
 {(!pageView||pageView==='survey')&&<div className="rounded-2xl border border-base-300 bg-base-100 p-4">
      <div className="mb-4 hidden flex-wrap gap-2">
       <button type="button" className={'dui-btn '+(stage==='remote'?'dui-btn-primary':'dui-btn-outline')} onClick={()=>changeStage('remote')}><Phone size={17}/> Survei Telepon</button>
@@ -346,15 +348,15 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
          </div>
          {visibleQuestions.map(q=>q.options?
           <div key={q.id} className={crlForm.question}>
-           <label>{q.label}{requires(q,answers)?' *':''}</label>
-           <div className={crlForm.choiceGrid} role="group" aria-label={q.label}>
+           <label>{q(q.label)}{requires(q,answers)?' *':''}</label>
+           <div className={crlForm.choiceGrid} role="group" aria-label={q(q.label)}>
             {q.options.map(option=><button type="button" key={option} aria-pressed={answers[q.id]===option}
               className={answers[q.id]===option?crlForm.selected:''}
-              onClick={()=>updateAnswer(q.id,option)}>{option}</button>)}
+              onClick={()=>updateAnswer(q.id,option)} >{q(option)}</button>)}
            </div>
           </div>
           :<div key={q.id} className={crlForm.field}>
-           <label htmlFor={'d3-'+q.id}>{q.label}{requires(q,answers)?' *':''}</label>
+           <label htmlFor={'d3-'+q.id}>{q(q.label)}{requires(q,answers)?' *':''}</label>
            {q.kind==='text'&&['R05a','R09a','R16','R21','F30'].includes(q.id)?
              <textarea id={'d3-'+q.id} rows={3} value={answers[q.id]||''} onChange={e=>updateAnswer(q.id,e.target.value)}/>:
              <input id={'d3-'+q.id} type={q.kind==='number'?'number':q.kind==='date'?'datetime-local':'text'}
@@ -397,10 +399,10 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
      </div>
     </div>}
     <div className="grid gap-4 xl:grid-cols-2">
-     {(pageView==='issues')&&<section id="d3-issues" className="scroll-mt-24 rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><Wrench size={17}/> Issue & escalation</h3><div className="space-y-2">{current.issues.length===0?<p className="text-sm text-base-content/60">No issues recorded.</p>:current.issues.map(i=><div key={i.id} className="rounded-xl border border-base-300 p-3 text-sm"><p className="font-bold">{i.priority} · {i.description}</p><p className="text-xs text-base-content/60">Owner: {i.owner}</p><select className="dui-select dui-select-bordered mt-2 w-full" value={i.status} onChange={e=>updateIssue(i.id,e.target.value)}>{['Open','Assigned','In Progress','Resolved','Verified'].map(s=><option key={s}>{s}</option>)}</select></div>)}</div><div className="mt-3 space-y-2"><input className="dui-input dui-input-bordered w-full" placeholder="New issue description" value={issueText} onChange={e=>setIssueText(e.target.value)}/><div className="flex gap-2"><select className="dui-select dui-select-bordered" value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}>{['P1','P2','P3','P4'].map(p=><option key={p}>{p}</option>)}</select><button type="button" className="dui-btn dui-btn-outline" onClick={addIssue}>Add issue</button></div></div></section>}
-     {(pageView==='assignments')&&<section id="d3-assignments" className="scroll-mt-24 rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><ArrowLeftRight size={17}/> Case agent reassignment</h3><p className="mb-3 text-xs text-base-content/60">Case belongs to circle {current.circle||'UNMAPPED'} (region: {current.region}). Reassignment stays in this circle. The prototype does not verify real agent membership.</p><input className="dui-input dui-input-bordered mb-2 w-full" placeholder="New agent name / email" value={newOwner} onChange={e=>setNewOwner(e.target.value)}/><textarea className="dui-textarea dui-textarea-bordered mb-2 w-full" placeholder="Reason for reassignment" value={reassignReason} onChange={e=>setReassignReason(e.target.value)}/><button type="button" className="dui-btn dui-btn-outline" disabled={role!=='superadmin'} onClick={reassign}>Reassign case agent</button>{role==='agent'&&<p className="mt-2 text-xs text-base-content/60">Only Superadmin can commit reassignment. Agent may request via supervisor.</p>}</section>}
+     {(pageView==='issues')&&<section id="d3-issues" className="scroll-mt-24 rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><Wrench size={17}/> Issue & escalation</h3><div className="space-y-2">{current.issues.length===0?<p className="text-sm text-base-content/60">No issues recorded.</p>:current.issues.map(i=><div key={i.id} className="rounded-xl border border-base-300 p-3 text-sm"><p className="font-bold">{i.priority} · {i.description}</p><p className="text-xs text-base-content/60">Owner: {i.owner}</p><select className="dui-select dui-select-bordered mt-2 w-full" value={i.status} onChange={e=>updateIssue(i.id,e.target.value)}>{['Open','Assigned','In Progress','Resolved','Verified'].map(s=><option key={s}>{s}</option>)}</select></div>)}</div><div className="mt-3 space-y-2"><input className="dui-input dui-input-bordered w-full" placeholder="New issue description" value={issueText} onChange={e=>setIssueText(e.target.value)}/><div className="flex gap-2"><select className="dui-select dui-select-bordered" value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}>{['P1','P2','P3','P4'].map(p=><option key={p}>{p}</option>)}</select><button type="button" className="dui-btn dui-btn-outline" onClick={addIssue}>{tr("Add issue")}</button></div></div></section>}
+     {(pageView==='assignments')&&<section id="d3-assignments" className="scroll-mt-24 rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><ArrowLeftRight size={17}/> Case agent reassignment</h3><p className="mb-3 text-xs text-base-content/60">Case belongs to circle {current.circle||'UNMAPPED'} (region: {current.region}). Reassignment stays in this circle. The prototype does not verify real agent membership.</p><input className="dui-input dui-input-bordered mb-2 w-full" placeholder="New agent name / email" value={newOwner} onChange={e=>setNewOwner(e.target.value)}/><textarea className="dui-textarea dui-textarea-bordered mb-2 w-full" placeholder="Reason for reassignment" value={reassignReason} onChange={e=>setReassignReason(e.target.value)}/><button type="button" className="dui-btn dui-btn-outline" disabled={role!=='superadmin'} onClick={reassign}>{tr("Reassign case agent")}</button>{role==='agent'&&<p className="mt-2 text-xs text-base-content/60">Only Superadmin can commit reassignment. Agent may request via supervisor.</p>}</section>}
     </div>
-    {(pageView==='issues'||pageView==='assignments')&&<section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="font-black">Audit history (demo)</h3>{current.history.length?<ul className="mt-2 space-y-1 text-xs text-base-content/70">{current.history.slice().reverse().map((v,i)=><li key={i}>{v}</li>)}</ul>:<p className="mt-2 text-sm text-base-content/60">No actions recorded yet.</p>}</section>}
+    {(pageView==='issues'||pageView==='assignments')&&<section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="font-black">{tr("Audit history (demo)")}</h3>{current.history.length?<ul className="mt-2 space-y-1 text-xs text-base-content/70">{current.history.slice().reverse().map((v,i)=><li key={i}>{v}</li>)}</ul>:<p className="mt-2 text-sm text-base-content/60">No actions recorded yet.</p>}</section>}
    </section>
   </div>
  </div>
@@ -423,6 +425,7 @@ function D3FieldWizard({
  notice:string
  disabled:boolean
 }) {
+ const {tr,q}=useD3Translation()
  const [step,setStep]=useState(0)
  const [stepError,setStepError]=useState('')
  const activeQuestions=fieldQuestions.filter(q=>q.id!=='F05'&&q.id!=='F06'&&visible(q,customer.field))
@@ -463,11 +466,11 @@ function D3FieldWizard({
   }
   if(autoNext)advance(value)
  }
- const progressDescription=isCapture?'Location check-in':isReview?'Review & submit':photoLabel?'Photo evidence':question?.section.split(' · ')[1]||'Field verification'
+ const progressDescription=tr(isCapture?'Location check-in':isReview?'Review & submit':photoLabel?'Photo evidence':question?.section.split(' · ')[1]||'Field verification')
  return <section className="overflow-hidden rounded-2xl border border-primary/15 bg-base-100 shadow-sm">
   <div className="border-b border-primary/10 bg-gradient-to-r from-violet-50 to-fuchsia-50 px-4 py-4 sm:px-5">
    <div className="flex items-center justify-between gap-2">
-    <span className="text-xs font-bold text-primary">{progressDescription}</span>
+    <span className="text-xs font-bold text-primary" >{progressDescription}</span>
     <span className="text-xs font-semibold text-base-content/60">Step {index+1} of {totalSteps}</span>
    </div>
    <div className="mt-3 h-2 overflow-hidden rounded-full bg-violet-100" role="progressbar" aria-label="Field verification progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
@@ -485,11 +488,11 @@ function D3FieldWizard({
    {question&&<div className="space-y-4" key={question.id}>
     <div>
      <p className="text-xs font-bold text-primary">{question.id}</p>
-     <h2 className="mt-1 text-lg font-bold leading-snug">{question.label}{requires(question,customer.field)&&<span className="ml-1 text-error">*</span>}</h2>
+     <h2 className="mt-1 text-lg font-bold leading-snug">{q(question.label)}{requires(question,customer.field)&&<span className="ml-1 text-error">*</span>}</h2>
      <p className="mt-1 text-xs text-base-content/60">Pilih jawaban atau isi hasil pemeriksaan sebelum lanjut.</p>
     </div>
     {question.options?
-     <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={question.label}>
+     <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={q(question.label)}>
       {question.options.map(option=><button key={option} type="button" disabled={disabled} aria-pressed={customer.field[question.id]===option}
        onClick={()=>recordAnswer(question.id,option,true)}
        className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition '+(customer.field[question.id]===option?'border-primary bg-primary/10 text-primary':'border-base-300 bg-base-100 hover:border-primary/50 hover:bg-primary/5')}>
@@ -514,21 +517,21 @@ function D3FieldWizard({
    </div>}
 
    {isReview&&<div className="space-y-3">
-    <div><p className="text-xs font-bold text-primary">Final step</p><h2 className="mt-1 text-lg font-bold">Review &amp; submit Field Verification</h2></div>
+    <div><p className="text-xs font-bold text-primary">{tr("Final step")}</p><h2 className="mt-1 text-lg font-bold">Review &amp; submit Field Verification</h2></div>
     {accessBlock ? <>
      <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
-      <p className="font-bold text-warning">Inspection could not proceed</p>
+      <p className="font-bold text-warning">{tr("Inspection could not proceed")}</p>
       <p className="mt-1 text-sm">{accessBlock.reason}</p>
       <p className="mt-2 text-xs text-base-content/70">Save this outcome for follow-up. The customer will not be marked Verified. You do not need to answer technical questions or upload photos when access is unavailable.</p>
      </div>
-     <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?'Saving…':'Save Unsuccessful Inspection'}</button>
-     <button type="button" className="dui-btn dui-btn-outline w-full" onClick={()=>{setStep(1+activeQuestions.findIndex(q=>q.id===accessBlock.id));setStepError('')}}>Change access / consent answer</button>
+     <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?tr('Saving…'):tr('Save Unsuccessful Inspection')}</button>
+     <button type="button" className="dui-btn dui-btn-outline w-full" onClick={()=>{setStep(1+activeQuestions.findIndex(q=>q.id===accessBlock.id));setStepError('')}}>{tr("Change access / consent answer")}</button>
     </> : <>
      <p className="text-sm text-base-content/70">Please check the answers and photo evidence before submitting. You can go back to change any response.</p>
-     <div className="rounded-xl bg-base-200/60 p-3 text-sm"><p className="mb-1">GPS and visit time: <strong>{customer.field.F05&&customer.field.F06?'Captured':'Missing'}</strong></p><strong>{activeQuestions.filter(q=>!requires(q,customer.field)||String(customer.field[q.id]||'').trim()).length}/{activeQuestions.length}</strong> questions completed · <strong>{evidenceLabels.filter(label=>customer.evidence[label]).length}/{evidenceLabels.length}</strong> photos selected</div>
+     <div className="rounded-xl bg-base-200/60 p-3 text-sm"><p className="mb-1">GPS and visit time: <strong>{customer.field.F05&&customer.field.F06?tr('Captured'):tr('Missing')}</strong></p><strong>{activeQuestions.filter(q=>!requires(q,customer.field)||String(customer.field[q.id]||'').trim()).length}/{activeQuestions.length}</strong> questions completed · <strong>{evidenceLabels.filter(label=>customer.evidence[label]).length}/{evidenceLabels.length}</strong> photos selected</div>
      {customer.field.F01!=='Ya'||customer.field.F02!=='Ya'||customer.field.F03!=='Granted'
        ? <p role="alert" className="rounded-xl bg-warning/10 p-3 text-sm">Confirm location visit, customer presence, and inspection permission before submitting.</p>
-       : <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?'Saving…':'Submit Field Verification'}</button>}
+       : <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?tr('Saving…'):tr('Submit Field Verification')}</button>}
     </>}
     {disabled&&<p className="text-xs text-base-content/60">Only the assigned agent can submit the verification.</p>}
    </div>}
