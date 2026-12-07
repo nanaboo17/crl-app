@@ -51,18 +51,20 @@ export default function D3Customers({role}:{role:'agent'|'superadmin'}) {
  }
  return <main className="mx-auto max-w-6xl space-y-5 px-3 py-6 text-base-content sm:px-6">
   <header className="rounded-3xl border border-[#eadfcf] bg-gradient-to-r from-[#f0e7ff] via-[#fff3cf] to-[#e6f3e8] p-6">
-   <p className="text-xs font-black uppercase tracking-widest text-[#7651c5]">D+3 Installation QA · Staging</p><h1 className="mt-1 text-3xl font-black text-[#51348e]">Installation Customers</h1><p className="mt-2 text-sm text-[#756b80]">Pilih pelanggan untuk melakukan Survei Telepon atau Verifikasi Lapangan seperti alur CRL.</p>
+   <p className="text-xs font-black uppercase tracking-widest text-[#7651c5]">D+3 Installation QA · Staging</p><h1 className="mt-1 text-3xl font-black text-[#51348e]">Installation Customers</h1><p className="mt-2 text-sm text-[#756b80]">Remote Survey wajib diselesaikan sebelum Field Verification tersedia.</p>
   </header>
   <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
    {([['Assigned',cases.length],['Pending',pending],['Verified',verified],['Open Issues',openIssues]] as const).map(([label,value])=><article key={label} className="dui-card border border-base-300 bg-base-100 p-4 shadow-sm"><span className="text-xs text-base-content/60">{label}</span><strong className="text-3xl">{value}</strong></article>)}
   </div>
   <section className="dui-card space-y-4 border border-base-300 bg-base-100 p-4 shadow-sm">
-   <div><h2 className="text-lg font-black">Customer List</h2><p className="text-xs text-base-content/60">Remote dan Field memiliki status independen untuk setiap customer.</p></div>
+   <div><h2 className="text-lg font-black">Customer List</h2><p className="text-xs text-base-content/60">Selesaikan Remote Survey untuk membuka Field Verification setiap pelanggan.</p></div>
    <div className="relative"><Search size={18} className="pointer-events-none absolute left-4 top-3.5 text-base-content/50"/><input type="search" className="dui-input dui-input-bordered w-full !pl-12" placeholder="Cari pelanggan, billing account, region, site..." value={search} onChange={e=>setSearch(e.target.value)}/></div>
    <div className="grid gap-3">{visible.map(c=><article key={c.id} className="rounded-2xl border border-base-300 bg-base-100 p-4">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-extrabold text-primary">{c.id}</p><h3 className="text-lg font-black">{c.customer}</h3><p className="text-xs text-base-content/60">Billing Account: {c.account} · Site: {c.site}</p><p className="mt-1 text-xs text-base-content/60">Region: {c.region} → {c.circle||'Unmapped'} · Speed: {c.speed} Mbps · D+3: {due(c.activation)}</p></div><span className="dui-badge dui-badge-outline">{status(c)}</span></div>
-    <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-base-200 p-3 text-xs"><div><strong>Remote Survey</strong><p>{c.remoteCompleted?'Completed':'Pending'} · {c.remoteOwner}</p></div><div><strong>Field Verification</strong><p>{c.fieldCompleted?'Passed':'Pending'} · {c.fieldOwner}</p></div></div>
-    <div className="mt-4 flex flex-wrap gap-2"><Link className="dui-btn dui-btn-primary" href={root+'/remote?case='+encodeURIComponent(c.id)}><PhoneCall size={16}/> Remote Survey</Link><Link className="dui-btn dui-btn-outline" href={root+'/field?case='+encodeURIComponent(c.id)}><ClipboardCheck size={16}/> Field Verification</Link><Link className="dui-btn dui-btn-ghost" href={root+'/issues?case='+encodeURIComponent(c.id)}><Wrench size={16}/> Issues</Link></div>
+    <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-base-200 p-3 text-xs"><div><strong>Remote Survey</strong><p>{c.remoteCompleted?'Completed':'Pending'} · {c.remoteOwner}</p></div><div><strong>Field Verification</strong><p>{!c.remoteCompleted?'Locked · Complete Remote Survey first':c.fieldCompleted?'Passed':'Unlocked · Pending'} · {c.fieldOwner}</p></div></div>
+    <div className="mt-4 flex flex-wrap gap-2"><Link className="dui-btn dui-btn-primary" href={root+'/remote?case='+encodeURIComponent(c.id)}><PhoneCall size={16}/> Remote Survey</Link>{c.remoteCompleted?
+      <Link className="dui-btn dui-btn-outline" href={root+'/field?case='+encodeURIComponent(c.id)}><ClipboardCheck size={16}/> Field Verification</Link>:
+      <span role="status" aria-label="Field Verification locked until Remote Survey is completed" title="Selesaikan Survei Telepon terlebih dahulu" className="dui-btn dui-btn-disabled cursor-not-allowed opacity-60"><ClipboardCheck size={16}/> Field Locked</span>}<Link className="dui-btn dui-btn-ghost" href={root+'/issues?case='+encodeURIComponent(c.id)}><Wrench size={16}/> Issues</Link></div>
    </article>)}</div>
    {!visible.length&&<p className="py-10 text-center text-sm text-base-content/60">Tidak ada pelanggan ditemukan.</p>}
   </section>
