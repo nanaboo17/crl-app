@@ -72,6 +72,7 @@ async function stampEvidence(file: File, gps: string, customerId: string, captur
 }
 
 export default function D3PhotoCapture({ label, customerId, gps, disabled = false, onPhoto }: Props) {
+  const {tr}=useD3Translation()
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
