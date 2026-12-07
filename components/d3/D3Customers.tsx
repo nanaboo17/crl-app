@@ -27,6 +27,7 @@ function hasSavedStageRecord(c:Case, view:'customers'|'remote'|'field'|'issues')
  // A few staging sessions contain saved completion flags without corresponding audit history.
  if (view==='remote') return c.remoteCompleted || c.history.some(entry=>/remote submitted|remote contact attempt/i.test(entry))
  if (view==='field') return c.fieldCompleted || c.history.some(entry=>/field submitted|field verification could not proceed/i.test(entry))
+ if (view==='issues') return c.issues.length > 0
  return true
 }
 
@@ -55,7 +56,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
   if(view==='issues')return c.issues.some(i=>i.status!=='Verified')?'Open':c.issues.length?'Resolved':'No Issues'
   return status(c)
  }
- const statusOptions=view==='remote'?['Pending','Completed']:view==='field'?['Locked','Pending','Completed']:view==='issues'?['Open','Resolved','No Issues']:['Pending','In Progress','Verified','Issue Resolution Required']
+ const statusOptions=view==='remote'?['Pending','Completed']:view==='field'?['Locked','Pending','Completed']:view==='issues'?['Open','Resolved']:['Pending','In Progress','Verified','Issue Resolution Required']
  const counts=Object.fromEntries(statusOptions.map(value=>[value,stageRecords.filter(c=>workflowStatus(c)===value).length]))
  const visible=stageRecords.filter(c=>{
   const text=(c.customer+' '+c.account+' '+c.id+' '+c.site+' '+c.region+' '+(c.circle||'')+' '+c.remoteOwner+' '+c.fieldOwner).toLowerCase()
@@ -91,7 +92,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
   <header className="mb-2 space-y-1">
    <p className="text-xs font-bold uppercase tracking-widest text-primary">D+3 Installation QA · Staging</p>
    <h1 className="text-2xl font-bold text-base-content">{sectionTitle}</h1>
-   <p className="text-sm text-base-content/60">{view==='remote'||view==='field'?'Only saved records appear here. Start a new survey or verification from Installation Customers.':'Select a customer to view details and continue the workflow.'}</p>
+   <p className="text-sm text-base-content/60">{view==='remote'||view==='field'||view==='issues'?'Only saved records appear here. Start new activities from Installation Customers.':'Select a customer to view details and continue the workflow.'}</p>
   </header>
   <section className="space-y-3 rounded-2xl border border-primary/15 bg-base-100/95 p-3 shadow-sm sm:p-4">
    <h2 className="flex items-center gap-2 text-base font-bold text-primary"><Filter size={19}/> Filter Customers</h2>
@@ -107,7 +108,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
     </button>)}
    </div>
    <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
-    <div><h2 className="text-lg font-semibold text-primary">Customer List</h2><p className="mt-0.5 text-xs text-base-content/60">{view==='remote'||view==='field'?'Only customers with a saved '+(view==='remote'?'Remote Survey':'Field Verification')+' record are listed.':'Each installation case appears once. Click the customer card to see more details.'}</p></div>
+    <div><h2 className="text-lg font-semibold text-primary">Customer List</h2><p className="mt-0.5 text-xs text-base-content/60">{view==='remote'||view==='field'||view==='issues'?'Only customers with a saved '+(view==='remote'?'Remote Survey':view==='field'?'Field Verification':'Issue & Follow-up')+' record are listed.':'Each installation case appears once. Click the customer card to see more details.'}</p></div>
     <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{visible.length.toLocaleString('id-ID')} customers</span>
    </div>
    <div className="space-y-2">
@@ -146,7 +147,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
      </div>}
     </article>
    })}
-   {!visible.length&&<div className="rounded-2xl border border-dashed border-base-300 py-12 text-center text-sm text-base-content/60">{stageRecords.length===0?'No saved records yet. Complete the '+(view==='remote'?'Remote Survey':view==='field'?'Field Verification':'customer workflow')+' from Installation Customers first.':'No records match the selected filters.'}</div>}
+   {!visible.length&&<div className="rounded-2xl border border-dashed border-base-300 py-12 text-center text-sm text-base-content/60">{stageRecords.length===0?'No saved records yet. Complete the '+(view==='remote'?'Remote Survey':view==='field'?'Field Verification':'Issue & Follow-up')+' from Installation Customers first.':'No records match the selected filters.'}</div>}
    </div>
   </section>
  </main>
