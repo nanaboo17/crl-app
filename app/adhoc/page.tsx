@@ -25,7 +25,7 @@ export default async function AdHocProjectPicker() {
     : '/d3/agent'
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#f7f2ff] px-4 py-5 text-slate-900 sm:px-6 sm:py-7">
+    <main className="adhoc-ui relative min-h-screen overflow-hidden bg-[#f7f2ff] px-4 py-5 text-slate-900 sm:px-6 sm:py-7">
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-fuchsia-200/60 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-72 h-72 w-72 rounded-full bg-sky-200/60 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute bottom-0 right-1/4 h-72 w-72 rounded-full bg-amber-100/80 blur-3xl" />
