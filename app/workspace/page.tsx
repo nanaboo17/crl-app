@@ -35,7 +35,7 @@ export default async function WorkspacePicker() {
         <div aria-hidden="true" className="pointer-events-none absolute bottom-[-70px] right-32 h-36 w-36 rounded-full bg-amber-300/25 blur-xl" />
         <div className="relative">
           <p className="text-xs font-semibold text-violet-100">{tx('Welcome back,','Selamat datang kembali,')} {agent.agent_name || 'Team Member'}</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Choose your workspace <span aria-hidden="true">✦</span></h1>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{tx("Choose your workspace","Pilih Workspace")} <span aria-hidden="true">✦</span></h1>
           <p className="mt-2 max-w-xl text-xs leading-relaxed text-violet-50">{tx("Continue to customer recovery or choose an Ad Hoc project. Switch anytime without signing in again.","Lanjutkan pemulihan pelanggan atau pilih proyek Ad Hoc. Berpindah kapan saja tanpa login ulang.")}</p>
         </div>
       </header>
@@ -46,7 +46,7 @@ export default async function WorkspacePicker() {
           <span className="relative mt-3 text-[10px] font-bold uppercase tracking-wider text-violet-700">{tx("Core operations","Operasional inti")}</span>
           <span className="relative mt-1 text-lg font-extrabold">{tx("CRL Recovery","Pemulihan CRL")}</span>
           <span className="relative mt-1 text-xs leading-relaxed text-slate-600">{tx("Retention, pre-visits, field visits, churn cases, and recovery reports.","Retensi, pra-kunjungan, kunjungan lapangan, kasus churn, dan laporan pemulihan.")}</span>
-          <span className="relative mt-auto flex items-center gap-2 pt-4 text-xs font-bold text-violet-700">Enter CRL Recovery <ArrowRight size={15} className="transition group-hover:translate-x-1"/></span>
+          <span className="relative mt-auto flex items-center gap-2 pt-4 text-xs font-bold text-violet-700">{tx("Enter CRL Recovery","Buka Pemulihan CRL")} <ArrowRight size={15} className="transition group-hover:translate-x-1"/></span>
         </Link>
         <Link href={adHocUrl} className="group relative flex flex-col overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-[#fff9e9] via-[#fff0e9] to-[#ffe1f1] p-4 shadow-md shadow-amber-200/60 transition hover:-translate-y-1 hover:border-amber-400 hover:shadow-lg focus-visible:outline-4 focus-visible:outline-amber-400">
           <span aria-hidden="true" className="absolute -right-6 -top-9 h-28 w-28 rounded-full bg-amber-200/70" />
@@ -54,7 +54,7 @@ export default async function WorkspacePicker() {
           <span className="relative mt-3 text-[10px] font-bold uppercase tracking-wider text-orange-700">{tx("Project workspace","Workspace proyek")}</span>
           <span className="relative mt-1 text-lg font-extrabold">{tx("Ad Hoc Projects","Proyek Ad Hoc")}</span>
           <span className="relative mt-1 text-xs leading-relaxed text-slate-600">{tx("Pick an Ad Hoc project, including the D+3 Installation Survey.","Pilih proyek Ad Hoc, termasuk Survei Instalasi D+3.")}</span>
-          <span className="relative mt-auto flex items-center gap-2 pt-4 text-xs font-bold text-orange-700">Select a project <ArrowRight size={15} className="transition group-hover:translate-x-1"/></span>
+          <span className="relative mt-auto flex items-center gap-2 pt-4 text-xs font-bold text-orange-700">{tx("Select a project","Pilih proyek")} <ArrowRight size={15} className="transition group-hover:translate-x-1"/></span>
         </Link>
       </div>
       <p className="mt-4 flex items-start gap-2 text-[11px] text-slate-500"><ShieldCheck size={15} className="shrink-0"/> {tx('Your role is preserved across workspaces. Ad Hoc project access is a staging-only preview.','Peran tetap sama di semua workspace. Akses Ad Hoc saat ini hanya pratinjau staging.')}</p>
