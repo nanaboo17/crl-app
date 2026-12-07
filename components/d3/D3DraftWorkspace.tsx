@@ -10,7 +10,7 @@ import D3PhotoCapture from '@/components/d3/D3PhotoCapture'
 type Stage = 'remote' | 'field'
 type Question = { id: string; section: string; label: string; kind?: 'select' | 'text' | 'number' | 'date' | 'file'; options?: string[]; required?: boolean }
 type Issue = { id: string; priority: string; description: string; status: string; owner: string }
-type Case = { id: string; customer: string; account: string; region: string; circle?: string | null; site: string; activation: string; speed: string; remoteOwner: string; fieldOwner: string; remote: Record<string,string>; field: Record<string,string>; remoteCompleted: boolean; fieldCompleted: boolean; evidence: Record<string,string>; issues: Issue[]; history: string[] }
+type Case = { id: string; customer: string; account: string; region: string; circle?: string | null; site: string; activation: string; speed: string; assignedAgent: string; remote: Record<string,string>; field: Record<string,string>; remoteCompleted: boolean; fieldCompleted: boolean; evidence: Record<string,string>; issues: Issue[]; history: string[] }
 const remoteQuestions: Question[] = [
   {id:'R01',section:'A · Contact',label:'Apakah pelanggan berhasil dihubungi?',options:['Berhasil','Tidak dijawab','Nomor salah','Tidak aktif']},
   {id:'R02',section:'A · Contact',label:'Siapa yang menerima panggilan?',options:['Pelanggan','Keluarga','Perwakilan','Lainnya']},
@@ -75,12 +75,16 @@ function getCircleFromRegion(region: string): 'JAYA' | 'JAVA' | 'SUMATRA' | null
   if (['SUMATRA','NS','NORTH SUMATERA','NORTH SUMATRA','SUMATERA UTARA','SUMATRA UTARA','SS','SOUTH SUMATERA','SOUTH SUMATRA','SUMATERA SELATAN','SUMATRA SELATAN'].includes(v)) return 'SUMATRA'
   return null
 }
-const withCircle = (c: Case): Case => ({ ...c, circle: getCircleFromRegion(c.region) })
+const withCircle = (c: Case): Case => {
+  const legacy=c as Case & {remoteOwner?:string;fieldOwner?:string}
+  const {remoteOwner: _remoteOwner,fieldOwner: _fieldOwner,...data}=legacy
+  return {...data,assignedAgent:legacy.assignedAgent||legacy.remoteOwner||legacy.fieldOwner||'Unassigned',circle:getCircleFromRegion(c.region)}
+}
 const evidenceLabels = ['ONT / Modem','Fiber routing','PON / LOS','Speed test','Wi-Fi coverage','Installation overview']
 const initialCases: Case[] = [
-  {id:'D3-DEMO-001',customer:'Contoh Pelanggan A',account:'DEMO-000001',region:'EJ',site:'DEMO-EJ-01',activation:'2026-12-04',speed:'100',remoteOwner:'Agent A',fieldOwner:'Agent B',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
-  {id:'D3-DEMO-002',customer:'Contoh Pelanggan B',account:'DEMO-000002',region:'WJ',site:'DEMO-WJ-02',activation:'2026-12-05',speed:'50',remoteOwner:'Agent C',fieldOwner:'Agent C',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
-  {id:'D3-DEMO-003',customer:'Contoh Pelanggan C',account:'DEMO-000003',region:'06. North Sumatera',site:'DEMO-NS-03',activation:'2026-12-03',speed:'300',remoteOwner:'Agent D',fieldOwner:'Agent E',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
+  {id:'D3-DEMO-001',customer:'Contoh Pelanggan A',account:'DEMO-000001',region:'EJ',site:'DEMO-EJ-01',activation:'2026-12-04',speed:'100',assignedAgent:'Agent A',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
+  {id:'D3-DEMO-002',customer:'Contoh Pelanggan B',account:'DEMO-000002',region:'WJ',site:'DEMO-WJ-02',activation:'2026-12-05',speed:'50',assignedAgent:'Agent C',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
+  {id:'D3-DEMO-003',customer:'Contoh Pelanggan C',account:'DEMO-000003',region:'06. North Sumatera',site:'DEMO-NS-03',activation:'2026-12-03',speed:'300',assignedAgent:'Agent D',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
 ]
 function dueDate(v:string) { const d=new Date(v+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+3);return d.toISOString().slice(0,10) }
 function caseStatus(c:Case) {
@@ -114,9 +118,9 @@ function autoIssues(c:Case,stage:Stage) {
  const checks=stage==='remote'
   ? [['R09','Ya','Reported installation damage'],['R11','Tidak','Internet unavailable'],['R12','Sering','Recurring disconnections'],['R14','Tidak menjangkau','Wi-Fi unavailable']]
   : [['F17','Offline','PON offline'],['F20','Not connected','WAN disconnected'],['F28','Fail','Throughput below approved criteria'],['F31','Unstable','Unstable connectivity'],['F16','Mismatch','ONT serial mismatch']]
- for(const [id,value,label] of checks)if(answers[id]===value&&!c.issues.some(i=>i.description===label))result.push({id:'ISS-'+Date.now()+'-'+id,priority:id==='R11'||id==='F17'||id==='F20'?'P1':'P2',description:label,status:'Open',owner:c.fieldOwner})
+ for(const [id,value,label] of checks)if(answers[id]===value&&!c.issues.some(i=>i.description===label))result.push({id:'ISS-'+Date.now()+'-'+id,priority:id==='R11'||id==='F17'||id==='F20'?'P1':'P2',description:label,status:'Open',owner:c.assignedAgent})
  if(stage==='field')for(const id of ['F07','F08','F09','F10','F11','F12','F13','F14','F19','F29']){
-  if(answers[id]==='Fail'&&!c.issues.some(i=>i.description===id+' failed'))result.push({id:'ISS-'+Date.now()+'-'+id,priority:id==='F13'||id==='F19'?'P1':'P3',description:id+' failed',status:'Open',owner:c.fieldOwner})
+  if(answers[id]==='Fail'&&!c.issues.some(i=>i.description===id+' failed'))result.push({id:'ISS-'+Date.now()+'-'+id,priority:id==='F13'||id==='F19'?'P1':'P3',description:id+' failed',status:'Open',owner:c.assignedAgent})
  }
  return result
 }
@@ -168,7 +172,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
   if(!circle){setNotice('Region is not mapped to a CRL circle.');return}
   if(cases.some(c=>c.account===newAccount.trim())){setNotice('Demo billing account already exists.');return}
   const id='D3-DEMO-'+String(Date.now())
-  const created: Case=withCircle({id,customer:newCustomer.trim(),account:newAccount.trim(),region:newRegion,site:'DEMO-SITE',activation:new Date().toISOString().slice(0,10),speed:'100',remoteOwner:'Unassigned',fieldOwner:'Unassigned',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[new Date().toISOString()+' · Circle auto-assigned to '+circle+' from region '+newRegion]})
+  const created: Case=withCircle({id,customer:newCustomer.trim(),account:newAccount.trim(),region:newRegion,site:'DEMO-SITE',activation:new Date().toISOString().slice(0,10),speed:'100',assignedAgent:'Unassigned',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[new Date().toISOString()+' · Circle auto-assigned to '+circle+' from region '+newRegion]})
   setCases(list=>[...list,created])
   setSelected(id);setNewCustomer('');setNewAccount('')
   setNotice('Demo installation routed automatically: '+newRegion+' → '+circle+'. Assign remote/field agents within that circle.')
@@ -209,7 +213,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
    if(accessBlock){
     const description='Field verification blocked: '+accessBlock.reason
     const issueExists=current.issues.some(i=>i.description===description&&i.status!=='Verified')
-    const issue:Issue={id:'ISS-'+Date.now()+'-'+accessBlock.id,priority:'P2',description,status:'Open',owner:current.fieldOwner}
+    const issue:Issue={id:'ISS-'+Date.now()+'-'+accessBlock.id,priority:'P2',description,status:'Open',owner:current.assignedAgent}
     update({fieldCompleted:false,issues:issueExists?current.issues:[...current.issues,issue],history:[...current.history,new Date().toISOString()+' · Field verification could not proceed: '+accessBlock.reason]})
     setNotice('')
     setFieldSubmission({kind:'unsuccessful',reason:accessBlock.reason})
@@ -240,7 +244,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
  }
  function addIssue(){
   if(!issueText.trim())return
-  update({issues:[...current.issues,{id:'ISS-'+Date.now(),description:issueText.trim(),priority:issuePriority,status:'Open',owner:current.fieldOwner}],history:[...current.history,new Date().toISOString()+' · Issue raised: '+issueText.trim()]})
+  update({issues:[...current.issues,{id:'ISS-'+Date.now(),description:issueText.trim(),priority:issuePriority,status:'Open',owner:current.assignedAgent}],history:[...current.history,new Date().toISOString()+' · Issue raised: '+issueText.trim()]})
   setIssueText('');setNotice('Issue added to case.')
  }
  function updateIssue(id:string,status:string){update({issues:current.issues.map(i=>i.id===id?{...i,status}:i),history:[...current.history,new Date().toISOString()+' · '+id+' → '+status]})}
@@ -311,7 +315,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
       </select>
     </label>
     {(pageView==='issues'||pageView==='assignments')&&notice&&<div className="dui-alert dui-alert-info text-sm" role="status">{notice}</div>}
-    <div className="rounded-2xl border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-xs text-base-content/60">{current.id} · {current.site}</p><h2 className="text-xl font-black">{current.customer}</h2><p className="text-sm text-base-content/60">Activation: {current.activation} · D+3: {dueDate(current.activation)} · Package: {current.speed} Mbps · Circle: {current.circle||'UNMAPPED'}</p></div><span className="h-fit rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">{caseStatus(current)}</span></div><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Remote owner</p><p className="font-bold">{current.remoteOwner}</p><p className="text-xs">{current.remoteCompleted?'Completed':'Not complete'}</p></div><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Field owner</p><p className="font-bold">{current.fieldOwner}</p><p className="text-xs">{current.fieldCompleted?'Passed':'Not passed'}</p></div></div></div>
+    <div className="rounded-2xl border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-xs text-base-content/60">{current.id} · {current.site}</p><h2 className="text-xl font-black">{current.customer}</h2><p className="text-sm text-base-content/60">Activation: {current.activation} · D+3: {dueDate(current.activation)} · Package: {current.speed} Mbps · Circle: {current.circle||'UNMAPPED'}</p></div><span className="h-fit rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">{caseStatus(current)}</span></div><div className="mt-4 rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Assigned agent (Remote + Field)</p><p className="font-bold">{current.assignedAgent}</p><p className="text-xs">Remote: {current.remoteCompleted?'Completed':'Pending'} · Field: {current.fieldCompleted?'Passed':'Pending'}</p></div></div>
 {(!pageView||pageView==='survey')&&<div className="rounded-2xl border border-base-300 bg-base-100 p-4">
      <div className="mb-4 hidden flex-wrap gap-2">
       <button type="button" className={'dui-btn '+(stage==='remote'?'dui-btn-primary':'dui-btn-outline')} onClick={()=>changeStage('remote')}><Phone size={17}/> Survei Telepon</button>
@@ -323,7 +327,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
        <strong>{current.customer}</strong>
        <small>Billing Account: {current.account} · Site: {current.site} · Region: {current.region} · Circle: {current.circle||'Belum dipetakan'}</small>
        <small>Instalasi: {current.activation} · Target D+3: {dueDate(current.activation)} · Paket: {current.speed} Mbps</small>
-       <small>Remote: {current.remoteOwner} · Field: {current.fieldOwner}</small>
+       <small>Assigned agent: {current.assignedAgent}</small>
       </div>
       <div className="flex items-center justify-between gap-3 rounded-xl bg-base-100 px-2 py-1 text-xs font-semibold text-base-content/60">
        <span>{stage==='remote'?'Survei pelanggan D+3':'Pemeriksaan instalasi D+3'}</span>
@@ -393,7 +397,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
     </div>}
     <div className="grid gap-4 xl:grid-cols-2">
      {(pageView==='issues')&&<section id="d3-issues" className="scroll-mt-24 rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><Wrench size={17}/> Issue & escalation</h3><div className="space-y-2">{current.issues.length===0?<p className="text-sm text-base-content/60">No issues recorded.</p>:current.issues.map(i=><div key={i.id} className="rounded-xl border border-base-300 p-3 text-sm"><p className="font-bold">{i.priority} · {i.description}</p><p className="text-xs text-base-content/60">Owner: {i.owner}</p><select className="dui-select dui-select-bordered mt-2 w-full" value={i.status} onChange={e=>updateIssue(i.id,e.target.value)}>{['Open','Assigned','In Progress','Resolved','Verified'].map(s=><option key={s}>{s}</option>)}</select></div>)}</div><div className="mt-3 space-y-2"><input className="dui-input dui-input-bordered w-full" placeholder="New issue description" value={issueText} onChange={e=>setIssueText(e.target.value)}/><div className="flex gap-2"><select className="dui-select dui-select-bordered" value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}>{['P1','P2','P3','P4'].map(p=><option key={p}>{p}</option>)}</select><button type="button" className="dui-btn dui-btn-outline" onClick={addIssue}>Add issue</button></div></div></section>}
-     {(pageView==='assignments')&&<section id="d3-assignments" className="scroll-mt-24 rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><ArrowLeftRight size={17}/> Flexible reassignment</h3><p className="mb-3 text-xs text-base-content/60">Case belongs to circle {current.circle||'UNMAPPED'} (region: {current.region}). Reassignment stays in this circle. The prototype does not verify real agent membership.</p><input className="dui-input dui-input-bordered mb-2 w-full" placeholder="New agent name / email" value={newOwner} onChange={e=>setNewOwner(e.target.value)}/><textarea className="dui-textarea dui-textarea-bordered mb-2 w-full" placeholder="Reason for reassignment" value={reassignReason} onChange={e=>setReassignReason(e.target.value)}/><button type="button" className="dui-btn dui-btn-outline" disabled={role!=='superadmin'} onClick={reassign}>Reassign {stage} owner</button>{role==='agent'&&<p className="mt-2 text-xs text-base-content/60">Only Superadmin can commit reassignment. Agent may request via supervisor.</p>}</section>}
+     {(pageView==='assignments')&&<section id="d3-assignments" className="scroll-mt-24 rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><ArrowLeftRight size={17}/> Flexible reassignment</h3><p className="mb-3 text-xs text-base-content/60">Case belongs to circle {current.circle||'UNMAPPED'} (region: {current.region}). Reassignment stays in this circle. The prototype does not verify real agent membership.</p><input className="dui-input dui-input-bordered mb-2 w-full" placeholder="New agent name / email" value={newOwner} onChange={e=>setNewOwner(e.target.value)}/><textarea className="dui-textarea dui-textarea-bordered mb-2 w-full" placeholder="Reason for reassignment" value={reassignReason} onChange={e=>setReassignReason(e.target.value)}/><button type="button" className="dui-btn dui-btn-outline" disabled={role!=='superadmin'} onClick={reassign}>Reassign case agent</button>{role==='agent'&&<p className="mt-2 text-xs text-base-content/60">Only Superadmin can commit reassignment. Agent may request via supervisor.</p>}</section>}
     </div>
     {(pageView==='issues'||pageView==='assignments')&&<section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="font-black">Audit history (demo)</h3>{current.history.length?<ul className="mt-2 space-y-1 text-xs text-base-content/70">{current.history.slice().reverse().map((v,i)=><li key={i}>{v}</li>)}</ul>:<p className="mt-2 text-sm text-base-content/60">No actions recorded yet.</p>}</section>}
    </section>
