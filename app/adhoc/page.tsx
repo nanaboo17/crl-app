@@ -36,7 +36,7 @@ export default async function AdHocProjectPicker() {
       <div className="relative mx-auto max-w-4xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <Link href="/workspace" className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-violet-700 shadow-sm transition hover:bg-violet-100">
-            <ArrowLeft size={15} /> Workspaces
+            <ArrowLeft size={15} /> {tx("Workspaces","Workspace")}
           </Link>
           <span className="rounded-full border border-amber-200 bg-amber-100 px-3 py-1 text-[10px] font-bold tracking-wide text-amber-900">STAGING</span>
         </div>
@@ -48,7 +48,7 @@ export default async function AdHocProjectPicker() {
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/20"><FolderKanban size={21}/></span>
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-100">{tx("CRL Field Operations · Ad Hoc","CRL Operasional Lapangan · Ad Hoc")}</p>
-              <h1 className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">Pick your next project <span aria-hidden="true">✦</span></h1>
+              <h1 className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">{tx("Pick your next project","Pilih proyek selanjutnya")} <span aria-hidden="true">✦</span></h1>
               <p className="mt-1 max-w-lg text-xs leading-relaxed text-violet-50">{tx('Hi,','Halo,')} {agent.agent_name || 'Team Member'}! {tx('Choose a project to explore its customers and workflows.','Pilih proyek untuk melihat pelanggan dan alur kerjanya.')}</p>
             </div>
           </div>
@@ -64,12 +64,12 @@ export default async function AdHocProjectPicker() {
             <span aria-hidden="true" className="absolute -right-7 -top-8 h-28 w-28 rounded-full bg-fuchsia-200/45" />
             <div className="relative flex items-center justify-between gap-2">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-violet-600 text-white shadow-sm"><ClipboardCheck size={19}/></span>
-              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">Available</span>
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">{tx("Available","Tersedia")}</span>
             </div>
             <span className="relative mt-3 text-[10px] font-bold uppercase tracking-wider text-violet-600">{tx("Installation QA","QA Instalasi")}</span>
             <span className="relative mt-1 text-base font-extrabold leading-tight text-slate-900">{tx("D+3 Installation Survey","Survei Instalasi D+3")}</span>
-            <span className="relative mt-2 text-xs leading-relaxed text-slate-600">Remote Survey · Field Verification · Issues &amp; Follow-up</span>
-            <span className="relative mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-violet-700">Open project <ArrowRight size={15} className="transition group-hover:translate-x-1"/></span>
+            <span className="relative mt-2 text-xs leading-relaxed text-slate-600">{tx("Remote Survey · Field Verification · Issues &amp; Follow-up","Survei Telepon · Verifikasi Lapangan · Kendala &amp; Tindak Lanjut")}</span>
+            <span className="relative mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-violet-700">{tx("Open project","Buka proyek")} <ArrowRight size={15} className="transition group-hover:translate-x-1"/></span>
           </Link>
         </div>
 
