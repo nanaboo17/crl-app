@@ -197,18 +197,18 @@ export default function D3PhotoCapture({ label, customerId, gps, disabled = fals
       }}/>
     {open && <div className="space-y-3 rounded-xl border border-primary/20 bg-base-200/50 p-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-bold">Evidence · {label}</p>
+        <p className="text-sm font-bold">{tr('Evidence')} · {label}</p>
         <button type="button" onClick={close} aria-label="Close camera" className="dui-btn dui-btn-ghost dui-btn-xs"><X size={18}/></button>
       </div>
       {!shot && streamRef.current && <video ref={videoRef} autoPlay playsInline muted className="max-h-[50vh] w-full rounded-lg bg-black object-contain"/>}
       {preview && <img src={preview} alt={'Stamped evidence preview: '+label} className="max-h-[50vh] w-full rounded-lg object-contain"/>}
-      {busy && <p className="text-sm">Preparing stamped photo…</p>}
+      {busy && <p className="text-sm">{tr("Preparing stamped photo…")}</p>}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        {!shot && streamRef.current && <button type="button" disabled={busy||!!error} onClick={takePhoto} className="dui-btn dui-btn-primary dui-btn-sm"><Camera size={16}/> Capture</button>}
+        {!shot && streamRef.current && <button type="button" disabled={busy||!!error} onClick={takePhoto} className="dui-btn dui-btn-primary dui-btn-sm"><Camera size={16}/> {tr("Capture")}</button>}
         {shot && <>
-          <button type="button" disabled={busy} onClick={startCamera} className="dui-btn dui-btn-outline dui-btn-sm"><RefreshCw size={16}/> Retake</button>
-          <button type="button" disabled={busy} onClick={confirm} className="dui-btn dui-btn-primary dui-btn-sm"><Check size={16}/> Use Photo</button>
+          <button type="button" disabled={busy} onClick={startCamera} className="dui-btn dui-btn-outline dui-btn-sm"><RefreshCw size={16}/> {tr("Retake")}</button>
+          <button type="button" disabled={busy} onClick={confirm} className="dui-btn dui-btn-primary dui-btn-sm"><Check size={16}/> {tr("Use Photo")}</button>
         </>}
       </div>
     </div>}
