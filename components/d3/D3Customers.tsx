@@ -67,10 +67,6 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
  })
  const selectedCase=cases.find(c=>c.id===selectedId)
  const sectionTitle={customers:'Installation Customers',remote:'Remote Surveys',field:'Field Verification',issues:'Issues & Follow-up'}[view]
- const targetView=view==='customers'?'customers':view
- const verified=cases.filter(c=>status(c)==='Verified').length
- const pending=cases.filter(c=>status(c)==='Pending').length
- const openIssues=cases.reduce((count,c)=>count+c.issues.filter(i=>i.status!=='Verified').length,0)
  if(selectedId && view==='customers') {
   if(!ready)return <main className="mx-auto max-w-4xl p-6"><span className="dui-loading dui-loading-spinner"/> Loading customer...</main>
   if(!selectedCase)return <main className="mx-auto max-w-4xl space-y-4 p-6"><Link href={root+'/customers'} className="dui-btn dui-btn-outline">← Customers</Link><p>Customer not found in this staging session.</p></main>
