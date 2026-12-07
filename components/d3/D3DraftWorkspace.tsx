@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import { ArrowLeftRight, Camera, CheckCircle2, ClipboardCheck, FileImage, Phone, Save, ShieldAlert, Wrench } from 'lucide-react'
 import crlForm from '@/app/agent/customers/[customerId]/pre-visit/page.module.css'
 
@@ -112,9 +113,11 @@ function autoIssues(c:Case,stage:Stage) {
  }
  return result
 }
-export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
+export default function D3DraftWorkspace({role,formStage}:{role:'agent'|'superadmin';formStage?:'remote'|'field'}) {
  const routeParams = useSearchParams()
  const section = routeParams.get('section')
+ const caseId = routeParams.get('case')
+ const root='/d3/'+role
  useEffect(()=>{
    if(section==='remote'||section==='field'){setStage(section)}
    if(section==='issues'||section==='assignments') {
@@ -123,7 +126,7 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
  },[section])
  const [cases,setCases]=useState<Case[]>(initialCases.map(withCircle))
  const [selected,setSelected]=useState('D3-DEMO-001')
- const [stage,setStage]=useState<Stage>('remote')
+ const [stage,setStage]=useState<Stage>(formStage||'remote')
  const [submitting,setSubmitting]=useState(false)
  const [photoPreviews,setPhotoPreviews]=useState<Record<string,string>>({})
  const [search,setSearch]=useState('')
@@ -136,6 +139,8 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
  const [newRegion,setNewRegion]=useState('EJ')
  const [newAccount,setNewAccount]=useState('')
  const [newCustomer,setNewCustomer]=useState('')
+ useEffect(()=>{if(caseId)setSelected(caseId)},[caseId])
+ useEffect(()=>{if(formStage)setStage(formStage)},[formStage])
  useEffect(()=>{try{const saved=window.sessionStorage.getItem('crl_d3_staging_draft_v1');if(saved){const rows=JSON.parse(saved) as Case[];if(Array.isArray(rows)&&rows.length>=3)setCases(rows.map(withCircle))}}catch{}setLoaded(true)},[])
  useEffect(()=>{if(loaded)window.sessionStorage.setItem('crl_d3_staging_draft_v1',JSON.stringify(cases))},[cases,loaded])
  const current=cases.find(c=>c.id===selected)||cases[0]
@@ -212,17 +217,18 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
  }
  function updateIssue(id:string,status:string){update({issues:current.issues.map(i=>i.id===id?{...i,status}:i),history:[...current.history,new Date().toISOString()+' · '+id+' → '+status]})}
  return <div className="mx-auto max-w-7xl space-y-5 px-3 py-6 text-base-content sm:px-6">
+  <div className="flex flex-wrap gap-2"><Link className="dui-btn dui-btn-outline" href={root+'/customers'}>← Installation Customers</Link><Link className="dui-btn dui-btn-outline" href={root+'/remote?case='+encodeURIComponent(current.id)}>Remote Survey</Link><Link className="dui-btn dui-btn-outline" href={root+'/field?case='+encodeURIComponent(current.id)}>Field Verification</Link></div>
   <header className="rounded-3xl border border-violet-200 bg-gradient-to-r from-violet-100 via-amber-50 to-sky-100 p-5 text-slate-800 shadow-sm sm:p-7">
    <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-[.16em] text-violet-700">CRL FIELD APP · STAGING PROTOTYPE</p><h1 className="mt-1 text-3xl font-black tracking-tight">D+3 Installation QA</h1><p className="mt-2 text-sm text-slate-600">Mandatory remote + field inspection · Flexible ownership · Technical evidence · Escalation</p></div><span className="rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">DEMO DATA ONLY</span></div>
   </header>
   <p className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm"><strong>Prototype:</strong> These are fictional cases. Changes are saved in this browser tab session for review only. No real customer data, assignment, attendance, photo upload, or Supabase D+3 records are created. Technical pass/fail thresholds are not yet configured.</p>
   <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Eligible',cases.length],['Pending',pending],['Verified',completed],['Open issues',issues]].map(([label,value])=><div key={label} className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm"><p className="text-xs font-semibold text-base-content/60">{label}</p><p className="mt-1 text-3xl font-black">{value}</p></div>)}</div>
-  <div className="grid gap-4 lg:grid-cols-[310px_minmax(0,1fr)]">
-   <aside className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-4"><label className="block text-sm font-bold">Installation cases</label><input className="dui-input dui-input-bordered w-full" placeholder="Search customer / site" value={search} onChange={e=>setSearch(e.target.value)}/>{cases.filter(c=>(c.customer+' '+c.account+' '+c.site+' '+c.region+' '+(c.circle||'')).toLowerCase().includes(search.toLowerCase())).map(c=><button key={c.id} type="button" onClick={()=>{setSelected(c.id);setNotice('')}} className={'w-full rounded-xl border p-3 text-left transition '+(selected===c.id?'border-primary bg-primary/10':'border-base-300 hover:bg-base-200')}><p className="font-bold">{c.customer}</p><p className="text-xs text-base-content/60">{c.account} · {c.region} → {c.circle||'Unmapped'}</p><p className="mt-1 text-xs">D+3: {dueDate(c.activation)} · {caseStatus(c)}</p></button>)}{role==='superadmin'&&<div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3"><p className="text-sm font-bold">Create demo installation & auto-assign circle</p><input className="dui-input dui-input-bordered w-full" placeholder="Customer name" value={newCustomer} onChange={e=>setNewCustomer(e.target.value)}/><input className="dui-input dui-input-bordered w-full" placeholder="Demo billing account" value={newAccount} onChange={e=>setNewAccount(e.target.value)}/><select className="dui-select dui-select-bordered w-full" value={newRegion} onChange={e=>setNewRegion(e.target.value)}>{['JABO 1','JABO 2','WJ','CJ','EJ','NS','SS','06. North Sumatera','07. South Sumatera'].map(x=><option key={x}>{x}</option>)}</select><p className="text-xs font-semibold">Automatically routed to: {getCircleFromRegion(newRegion)||'Unmapped'}</p><button type="button" className="dui-btn dui-btn-primary w-full" onClick={addDemoCase}>Create demo case</button></div>}<button type="button" className="dui-btn dui-btn-outline w-full" onClick={()=>{setCases(initialCases.map(withCircle));setNotice('Demo reset to sample cases.')}}>Reset demo data</button></aside>
+  <div className="grid gap-4">
+   <aside className="hidden space-y-3 rounded-2xl border border-base-300 bg-base-100 p-4"><label className="block text-sm font-bold">Installation cases</label><input className="dui-input dui-input-bordered w-full" placeholder="Search customer / site" value={search} onChange={e=>setSearch(e.target.value)}/>{cases.filter(c=>(c.customer+' '+c.account+' '+c.site+' '+c.region+' '+(c.circle||'')).toLowerCase().includes(search.toLowerCase())).map(c=><button key={c.id} type="button" onClick={()=>{setSelected(c.id);setNotice('')}} className={'w-full rounded-xl border p-3 text-left transition '+(selected===c.id?'border-primary bg-primary/10':'border-base-300 hover:bg-base-200')}><p className="font-bold">{c.customer}</p><p className="text-xs text-base-content/60">{c.account} · {c.region} → {c.circle||'Unmapped'}</p><p className="mt-1 text-xs">D+3: {dueDate(c.activation)} · {caseStatus(c)}</p></button>)}{role==='superadmin'&&<div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3"><p className="text-sm font-bold">Create demo installation & auto-assign circle</p><input className="dui-input dui-input-bordered w-full" placeholder="Customer name" value={newCustomer} onChange={e=>setNewCustomer(e.target.value)}/><input className="dui-input dui-input-bordered w-full" placeholder="Demo billing account" value={newAccount} onChange={e=>setNewAccount(e.target.value)}/><select className="dui-select dui-select-bordered w-full" value={newRegion} onChange={e=>setNewRegion(e.target.value)}>{['JABO 1','JABO 2','WJ','CJ','EJ','NS','SS','06. North Sumatera','07. South Sumatera'].map(x=><option key={x}>{x}</option>)}</select><p className="text-xs font-semibold">Automatically routed to: {getCircleFromRegion(newRegion)||'Unmapped'}</p><button type="button" className="dui-btn dui-btn-primary w-full" onClick={addDemoCase}>Create demo case</button></div>}<button type="button" className="dui-btn dui-btn-outline w-full" onClick={()=>{setCases(initialCases.map(withCircle));setNotice('Demo reset to sample cases.')}}>Reset demo data</button></aside>
    <section className="min-w-0 space-y-4">
     <div className="rounded-2xl border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-xs text-base-content/60">{current.id} · {current.site}</p><h2 className="text-xl font-black">{current.customer}</h2><p className="text-sm text-base-content/60">Activation: {current.activation} · D+3: {dueDate(current.activation)} · Package: {current.speed} Mbps · Circle: {current.circle||'UNMAPPED'}</p></div><span className="h-fit rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">{caseStatus(current)}</span></div><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Remote owner</p><p className="font-bold">{current.remoteOwner}</p><p className="text-xs">{current.remoteCompleted?'Completed':'Not complete'}</p></div><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Field owner</p><p className="font-bold">{current.fieldOwner}</p><p className="text-xs">{current.fieldCompleted?'Passed':'Not passed'}</p></div></div></div>
     <div className="rounded-2xl border border-base-300 bg-base-100 p-4">
-     <div className="mb-4 flex flex-wrap gap-2">
+     <div className="mb-4 hidden flex-wrap gap-2">
       <button type="button" className={'dui-btn '+(stage==='remote'?'dui-btn-primary':'dui-btn-outline')} onClick={()=>changeStage('remote')}><Phone size={17}/> Survei Telepon</button>
       <button type="button" className={'dui-btn '+(stage==='field'?'dui-btn-primary':'dui-btn-outline')} onClick={()=>changeStage('field')}><ClipboardCheck size={17}/> Verifikasi Lapangan</button>
      </div>
