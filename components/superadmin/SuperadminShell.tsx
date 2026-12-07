@@ -21,6 +21,7 @@ export default function SuperadminShell({
   scopePending = false,
   children,
   mode = 'superadmin',
+  configOverride,
 }: {
   agentName: string
   email: string
@@ -28,6 +29,7 @@ export default function SuperadminShell({
   scopePending?: boolean
   children: React.ReactNode
   mode?: 'agent' | 'admin' | 'superadmin'
+  configOverride?: ShellConfig
 }) {
   const pathname = usePathname()
   const routeFullscreen = mode === 'agent' && pathname === '/agent/route'
@@ -36,12 +38,12 @@ export default function SuperadminShell({
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const wasOpen = useRef(false)
 
-  const config: ShellConfig =
+  const config: ShellConfig = configOverride ?? (
     mode === 'agent'
       ? agentConfig
       : mode === 'admin'
         ? adminConfig
-        : superadminConfig
+        : superadminConfig)
 
   const playful = mode !== 'admin'
 
