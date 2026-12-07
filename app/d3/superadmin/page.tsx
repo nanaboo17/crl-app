@@ -1,2 +1,3 @@
-import { redirect } from 'next/navigation'
-export default function D3SuperadminIndex(){redirect('/d3/superadmin/customers')}
+import D3Dashboard from '@/components/d3/D3Dashboard'
+
+export default function Page(){return <D3Dashboard role="superadmin"/>}
