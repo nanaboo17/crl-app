@@ -102,6 +102,12 @@ function visible(question:Question,answers:Record<string,string>) {
   if(question.id.startsWith('R')&&question.id!=='R01'&&answers.R01&&answers.R01!=='Berhasil')return false
   return true
 }
+function fieldAccessBlock(answers: Record<string,string>) {
+ if (answers.F01 === 'Tidak') return { id:'F01', reason:'Lokasi pelanggan tidak berhasil dikunjungi' }
+ if (answers.F02 === 'Tidak') return { id:'F02', reason:'Pelanggan/perwakilan tidak ada di lokasi' }
+ if (answers.F03 === 'Declined') return { id:'F03', reason:'Pelanggan menolak izin pemeriksaan' }
+ return null
+}
 function autoIssues(c:Case,stage:Stage) {
  const result:Issue[]=[]
  const answers=stage==='remote'?c.remote:c.field
@@ -151,7 +157,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
  const answered=questions.filter(q=>requires(q,answers)&&visible(q,answers)&&String(answers[q.id]||'').trim()).length
  const requiredCount=questions.filter(q=>requires(q,answers)&&visible(q,answers)).length
  const update=(patch:Partial<Case>)=>setCases(list=>list.map(c=>c.id===current.id?withCircle({...c,...patch}):c))
- const updateAnswer=(id:string,value:string)=>update(stage==='remote'?{remote:{...answers,[id]:value},remoteCompleted:false,fieldCompleted:false}:{field:{...answers,[id]:value}})
+ const updateAnswer=(id:string,value:string)=>{setNotice('');update(stage==='remote'?{remote:{...answers,[id]:value},remoteCompleted:false,fieldCompleted:false}:{field:{...answers,[id]:value},fieldCompleted:false})}
  const completed=cases.filter(c=>caseStatus(c)==='Verified').length
  const pending=cases.filter(c=>caseStatus(c)==='Pending').length
  const issues=cases.reduce((n,c)=>n+c.issues.filter(i=>i.status!=='Verified').length,0)
@@ -196,7 +202,20 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
   try {
    const missing=questions.filter(q=>visible(q,answers)&&requires(q,answers)&&!String(answers[q.id]||'').trim())
    if(stage==='remote'&&(answers.R01!=='Berhasil'||answers.R03!=='Ya'||answers.R04!=='Ya')){setNotice('Remote survey belum lengkap: kontak/responden belum memenuhi syarat. Simpan draft dan jadwalkan ulang.');return}
-   if(stage==='field'&&(answers.F01!=='Ya'||answers.F02!=='Ya'||answers.F03!=='Granted')){setNotice('Field verification belum dapat diselesaikan: akses/persetujuan inspeksi belum terpenuhi.');return}
+   // Record access/consent failures as legitimate incomplete inspections, not as form errors.
+   // Do not claim the field check passed; create an issue for follow-up instead.
+   const accessBlock=stage==='field'?fieldAccessBlock(answers):null
+   if(accessBlock){
+    const description='Field verification blocked: '+accessBlock.reason
+    const issueExists=current.issues.some(i=>i.description===description&&i.status!=='Verified')
+    const issue:Issue={id:'ISS-'+Date.now()+'-'+accessBlock.id,priority:'P2',description,status:'Open',owner:current.fieldOwner}
+    update({fieldCompleted:false,issues:issueExists?current.issues:[...current.issues,issue],history:[...current.history,new Date().toISOString()+' · Field verification could not proceed: '+accessBlock.reason]})
+    setNotice('Hasil tersimpan: pemeriksaan lapangan belum dapat dilakukan. Issue follow-up dicatat.')
+    return
+   }
+   if(stage==='field'&&(answers.F01!=='Ya'||answers.F02!=='Ya'||answers.F03!=='Granted')){
+    setNotice('Konfirmasi kunjungan, keberadaan pelanggan, dan izin inspeksi belum lengkap.');return
+   }
    if(missing.length){setNotice('Isi field wajib: '+missing.map(q=>q.id).join(', '));return}
    if(stage==='field'&&evidenceLabels.some(x=>!current.evidence[x])){setNotice('Enam kategori evidence wajib sebelum menyelesaikan field verification.');return}
    const found=autoIssues(current,stage)
@@ -383,6 +402,7 @@ function D3FieldWizard({
  const question=index>0&&index<=activeQuestions.length?activeQuestions[index-1]:null
  const photoIndex=index-activeQuestions.length-1
  const photoLabel=photoIndex>=0&&photoIndex<evidenceLabels.length?evidenceLabels[photoIndex]:null
+ const accessBlock=fieldAccessBlock(customer.field)
  const isReview=index===totalSteps-1
  const percentage=Math.round(((index+1)/totalSteps)*100)
 
@@ -405,6 +425,12 @@ function D3FieldWizard({
  function recordAnswer(id:string,value:string,autoNext=false) {
   onAnswer(id,value)
   setStepError('')
+  // If the customer cannot be inspected, stop the 30-question workflow immediately.
+  // The review screen records an incomplete inspection for follow-up.
+  if ((id==='F01'&&value==='Tidak')||(id==='F02'&&value==='Tidak')||(id==='F03'&&value==='Declined')) {
+   setStep(totalSteps-1)
+   return
+  }
   if(autoNext)advance(value)
  }
  const progressDescription=isCapture?'Location check-in':isReview?'Review & submit':photoLabel?'Photo evidence':question?.section.split(' · ')[1]||'Field verification'
@@ -459,9 +485,21 @@ function D3FieldWizard({
 
    {isReview&&<div className="space-y-3">
     <div><p className="text-xs font-bold text-primary">Final step</p><h2 className="mt-1 text-lg font-bold">Review &amp; submit Field Verification</h2></div>
-    <p className="text-sm text-base-content/70">Please check the answers and photo evidence before submitting. You can go back to change any response.</p>
-    <div className="rounded-xl bg-base-200/60 p-3 text-sm"><p className="mb-1">GPS and visit time: <strong>{customer.field.F05&&customer.field.F06?'Captured':'Missing'}</strong></p><strong>{activeQuestions.filter(q=>!requires(q,customer.field)||String(customer.field[q.id]||'').trim()).length}/{activeQuestions.length}</strong> questions completed · <strong>{evidenceLabels.filter(label=>customer.evidence[label]).length}/{evidenceLabels.length}</strong> photos selected</div>
-    <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?'Saving…':'Submit Field Verification'}</button>
+    {accessBlock ? <>
+     <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
+      <p className="font-bold text-warning">Inspection could not proceed</p>
+      <p className="mt-1 text-sm">{accessBlock.reason}</p>
+      <p className="mt-2 text-xs text-base-content/70">Save this outcome for follow-up. The customer will not be marked Verified. You do not need to answer technical questions or upload photos when access is unavailable.</p>
+     </div>
+     <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?'Saving…':'Save Unsuccessful Inspection'}</button>
+     <button type="button" className="dui-btn dui-btn-outline w-full" onClick={()=>{setStep(1+activeQuestions.findIndex(q=>q.id===accessBlock.id));setStepError('')}}>Change access / consent answer</button>
+    </> : <>
+     <p className="text-sm text-base-content/70">Please check the answers and photo evidence before submitting. You can go back to change any response.</p>
+     <div className="rounded-xl bg-base-200/60 p-3 text-sm"><p className="mb-1">GPS and visit time: <strong>{customer.field.F05&&customer.field.F06?'Captured':'Missing'}</strong></p><strong>{activeQuestions.filter(q=>!requires(q,customer.field)||String(customer.field[q.id]||'').trim()).length}/{activeQuestions.length}</strong> questions completed · <strong>{evidenceLabels.filter(label=>customer.evidence[label]).length}/{evidenceLabels.length}</strong> photos selected</div>
+     {customer.field.F01!=='Ya'||customer.field.F02!=='Ya'||customer.field.F03!=='Granted'
+       ? <p role="alert" className="rounded-xl bg-warning/10 p-3 text-sm">Confirm location visit, customer presence, and inspection permission before submitting.</p>
+       : <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?'Saving…':'Submit Field Verification'}</button>}
+    </>}
     {disabled&&<p className="text-xs text-base-content/60">Only the assigned agent can submit the verification.</p>}
    </div>}
 
