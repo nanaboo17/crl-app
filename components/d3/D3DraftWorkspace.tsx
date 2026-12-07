@@ -217,6 +217,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
   setIssueText('');setNotice('Issue added to case.')
  }
  function updateIssue(id:string,status:string){update({issues:current.issues.map(i=>i.id===id?{...i,status}:i),history:[...current.history,new Date().toISOString()+' · '+id+' → '+status]})}
+ if(caseId&&loaded&&!cases.some(c=>c.id===caseId))return <main className="mx-auto max-w-3xl space-y-4 px-4 py-10"><Link href={root+'/customers'} className="dui-btn dui-btn-outline">← Installation Customers</Link><section className="rounded-2xl border border-base-300 bg-base-100 p-6"><h1 className="text-xl font-bold">Customer not found</h1><p className="mt-2 text-sm">This case is not available in the current staging session. Select a customer from the list.</p></section></main>
  if(formStage==='field'&&!loaded)return <main className="mx-auto max-w-3xl px-4 py-10"><div className="dui-card border border-base-300 bg-base-100 p-6 shadow-sm"><p className="dui-loading dui-loading-spinner dui-loading-md"/> Memeriksa status Remote Survey...</div></main>
  if(formStage==='field'&&!current.remoteCompleted)return <main className="mx-auto max-w-3xl space-y-4 px-4 py-10 text-base-content">
   <Link href={root+'/customers'} className="dui-btn dui-btn-outline">← Installation Customers</Link>
