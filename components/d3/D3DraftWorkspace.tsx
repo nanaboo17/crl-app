@@ -179,7 +179,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
   if(!navigator.geolocation){setNotice('GPS is unavailable on this device.');return}
   navigator.geolocation.getCurrentPosition(p=>{
     update({field:{...current.field,F05:p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6)+' ±'+Math.round(p.coords.accuracy)+'m',F06:new Date().toISOString()}})
-    setNotice('GPS and timestamp captured for demo inspection.')
+    setNotice('')
   },err=>setNotice('GPS capture failed: '+err.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0})
  }
  function recordContactAttempt(){
