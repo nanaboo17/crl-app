@@ -65,7 +65,7 @@ const fieldQuestions: Question[] = [
   {id:'F32',section:'F · Customer confirmation',label:'Customer confirms inspection findings?',options:['Confirmed','Disagrees','Declined']},
 ]
 function getCircleFromRegion(region: string): 'JAYA' | 'JAVA' | 'SUMATRA' | null {
-  const v = region.toUpperCase().trim().replace(/^\\d{1,2}[.\\s-]+/, '').replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ')
+  const v = region.toUpperCase().trim().replace(/^\d{1,2}[.\s-]+/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ')
   if (['JAYA','JABO 1','JABO1','JABODETABEK 1','JABODETABEK1','JABO 2','JABO2','JABODETABEK 2','JABODETABEK2','WJ','WEST JAVA','JAWA BARAT'].includes(v)) return 'JAYA'
   if (['JAVA','CJ','CENTRAL JAVA','JAWA TENGAH','EJ','EAST JAVA','JAWA TIMUR'].includes(v)) return 'JAVA'
   if (['SUMATRA','NS','NORTH SUMATERA','NORTH SUMATRA','SUMATERA UTARA','SUMATRA UTARA','SS','SOUTH SUMATERA','SOUTH SUMATRA','SUMATERA SELATAN','SUMATRA SELATAN'].includes(v)) return 'SUMATRA'
