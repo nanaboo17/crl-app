@@ -1,0 +1,54 @@
+/* D+3 Workspace dark mode — follows the same html[data-theme] preference as CRL Recovery. */
+[data-theme='crl-dark'] :is(.workspace-ui,.adhoc-ui) {
+  background: radial-gradient(ellipse at 8% 12%, #37204a 0%, transparent 36%),
+              radial-gradient(ellipse at 85% 10%, #202c49 0%, transparent 34%),
+              #171321 !important;
+  color: var(--color-base-content);
+}
+[data-theme='crl-dark'] :is(.workspace-ui,.adhoc-ui) .text-slate-900,
+[data-theme='crl-dark'] :is(.workspace-ui,.adhoc-ui) .text-slate-800 {
+  color: var(--color-base-content) !important;
+}
+[data-theme='crl-dark'] :is(.workspace-ui,.adhoc-ui) :is(.text-slate-500,.text-slate-600) {
+  color: #c4b7d0 !important;
+}
+[data-theme='crl-dark'] :is(.workspace-ui,.adhoc-ui) :is(.bg-white,.bg-white\/80) {
+  background-color: #292136 !important;
+}
+[data-theme='crl-dark'] :is(.workspace-ui,.adhoc-ui) a[class*="bg-gradient-to-br"] {
+  background: linear-gradient(135deg, #322346, #3a254b 58%, #4d293e) !important;
+  border-color: #604676 !important;
+  color: #f8f0ff;
+}
+[data-theme='crl-dark'] :is(.workspace-ui,.adhoc-ui) a[class*="bg-gradient-to-br"] :is(.text-violet-700,.text-orange-700) {
+  color: #e9b7fa !important;
+}
+[data-theme='crl-dark'] :is(.workspace-ui,.adhoc-ui) a[class*="bg-gradient-to-br"] .text-slate-600 {
+  color: #d2c2dd !important;
+}
+[data-theme='crl-dark'] .d3-ui {
+  background: var(--color-base-200);
+  color: var(--color-base-content);
+  min-height: 100%;
+}
+[data-theme='crl-dark'] .d3-ui :is(.bg-violet-50,.bg-fuchsia-50,.bg-violet-100,.bg-sky-100,.bg-amber-50,.bg-green-100,.bg-base-200\/25,.bg-base-200\/50,.bg-base-200\/60) {
+  background-color: color-mix(in srgb, var(--color-base-100) 78%, #543269) !important;
+}
+[data-theme='crl-dark'] .d3-ui :is(.text-slate-800,.text-slate-900) {
+  color: var(--color-base-content) !important;
+}
+[data-theme='crl-dark'] .d3-ui :is(.text-slate-500,.text-slate-600) {
+  color: #c6b4cb !important;
+}
+[data-theme='crl-dark'] .d3-ui :is(.border-violet-200,.border-amber-200,.border-primary\/15) {
+  border-color: var(--color-base-300) !important;
+}
+[data-theme='crl-dark'] .d3-ui .bg-white {
+  background-color: var(--color-base-100) !important;
+}
+[data-theme='crl-dark'] .d3-ui input,
+[data-theme='crl-dark'] .d3-ui textarea,
+[data-theme='crl-dark'] .d3-ui select {
+  color-scheme: dark;
+}
+/* Keep intentionally colorful primary buttons, success states, and the purple dashboard hero intact. */
