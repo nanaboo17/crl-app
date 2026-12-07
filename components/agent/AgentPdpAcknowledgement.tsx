@@ -18,6 +18,23 @@ export default function AgentPdpAcknowledgement() {
 
   useEffect(() => { setEnabled(true) }, [])
 
+  // Require a fresh acknowledgement if the agent keeps the app open past midnight WIB.
+  useEffect(() => {
+    const wibDate = () => new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date())
+    let day = wibDate()
+    const timer = window.setInterval(() => {
+      const nextDay = wibDate()
+      if (nextDay === day) return
+      day = nextDay
+      setAccepted(false)
+      setCompleted(false)
+      setError('')
+    }, 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
   useEffect(() => {
     if (!enabled || completed) return
     const previous = document.body.style.overflow
