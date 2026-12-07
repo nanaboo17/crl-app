@@ -90,10 +90,10 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
    </header>
    <div className="rounded-xl bg-base-200/60 p-3 text-sm"><span className="text-base-content/60">Assigned agent: </span><strong>{c.assignedAgent}</strong></div>
    <div className="grid gap-3 sm:grid-cols-2">
-    <section className="rounded-2xl border border-base-300 bg-base-100 p-5"><h2 className="font-bold">Remote Survey</h2><p className="my-2 text-sm">{c.remoteCompleted?'Completed':'Pending'} · {c.assignedAgent}</p><Link className="dui-btn dui-btn-primary w-full" href={root+'/remote?case='+encodeURIComponent(c.id)}>Open Remote Survey</Link></section>
-    <section className="rounded-2xl border border-base-300 bg-base-100 p-5"><h2 className="font-bold">Field Verification</h2><p className="my-2 text-sm">{!c.remoteCompleted?'Locked until Remote Survey completed':c.fieldCompleted?'Completed':'Unlocked · Pending'} · {c.assignedAgent}</p>{c.remoteCompleted?<Link className="dui-btn dui-btn-primary w-full" href={root+'/field?case='+encodeURIComponent(c.id)}>Open Field Verification</Link>:<span className="dui-btn dui-btn-disabled w-full">Field Locked</span>}</section>
+    <section className="rounded-2xl border border-base-300 bg-base-100 p-5"><h2 className="font-bold">{tr("Remote Survey")}</h2><p className="my-2 text-sm" >{tr(c.remoteCompleted?'Completed':'Pending')} · {c.assignedAgent}</p><Link className="dui-btn dui-btn-primary w-full" href={root+'/remote?case='+encodeURIComponent(c.id)}>{tr("Open Remote Survey")}</Link></section>
+    <section className="rounded-2xl border border-base-300 bg-base-100 p-5"><h2 className="font-bold">{tr("Field Verification")}</h2><p className="my-2 text-sm" >{tr(!c.remoteCompleted?'Locked until Remote Survey completed':c.fieldCompleted?'Completed':'Unlocked · Pending')} · {c.assignedAgent}</p>{c.remoteCompleted?<Link className="dui-btn dui-btn-primary w-full" href={root+'/field?case='+encodeURIComponent(c.id)}>{tr("Open Field Verification")}</Link>:<span className="dui-btn dui-btn-disabled w-full">Field Locked</span>}</section>
    </div>
-   <section className="rounded-2xl border border-base-300 bg-base-100 p-5"><h2 className="font-bold">Issues & Follow-up</h2><p className="my-2 text-sm">{c.issues.filter(i=>i.status!=='Verified').length} open issue(s) · {c.history.length} recorded activity item(s)</p><Link className="dui-btn dui-btn-outline w-full" href={root+'/issues?case='+encodeURIComponent(c.id)}>Open Issues & Follow-up</Link></section>
+   <section className="rounded-2xl border border-base-300 bg-base-100 p-5"><h2 className="font-bold">{tr("Issues & Follow-up")}</h2><p className="my-2 text-sm">{c.issues.filter(i=>i.status!=='Verified').length} open issue(s) · {c.history.length} recorded activity item(s)</p><Link className="dui-btn dui-btn-outline w-full" href={root+'/issues?case='+encodeURIComponent(c.id)}>{tr("Open Issues & Follow-up")}</Link></section>
    <p className="text-xs text-base-content/60">D+3 staging demonstration — records are stored only in this browser session.</p>
   </main>
  }
@@ -101,15 +101,15 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
   <header className="mb-2 space-y-1">
    <p className="text-xs font-bold uppercase tracking-widest text-primary">D+3 Installation QA · Staging</p>
    <h1 className="text-2xl font-bold text-base-content">{tr(sectionTitle)}</h1>
-   <p className="text-sm text-base-content/60">{view==='remote'||view==='field'||view==='issues'?'Only saved records appear here. Start new activities from Installation Customers.':'Select a customer to view details and continue the workflow.'}</p>
+   <p className="text-sm text-base-content/60">{view==='remote'||view==='field'||view==='issues'?'{tr('Only saved records appear here. Start new activities from Installation Customers.')}':'{tr('Select a customer to view details and continue the workflow.')}'}</p>
   </header>
   <section className="space-y-3 rounded-2xl border border-primary/15 bg-base-100/95 p-3 shadow-sm sm:p-4">
-   <h2 className="flex items-center gap-2 text-base font-bold text-primary"><Filter size={19}/> Filter Customers</h2>
+   <h2 className="flex items-center gap-2 text-base font-bold text-primary"><Filter size={19}/> {tr("Filter Customers")}</h2>
    <form className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(170px,220px)_minmax(170px,220px)_auto]" onSubmit={event=>{event.preventDefault();setSearch(draftSearch);setRegionFilter(draftRegion);setOwnerFilter(draftOwner);setExpanded(null)}}>
     <div className="relative"><Search size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary/70"/><input type="search" aria-label="Search customers" className="dui-input dui-input-bordered h-12 w-full rounded-2xl !pl-12" placeholder={tr('Search name, account, case ID, agent, or area...')} value={draftSearch} onChange={event=>setDraftSearch(event.target.value)}/></div>
     <select aria-label="Filter region" className="dui-select dui-select-bordered h-12 w-full rounded-2xl" value={draftRegion} onChange={event=>setDraftRegion(event.target.value)}><option value="all">{tr('All regions')}</option>{regionOptions.map(option=><option key={option} value={option}>{option}</option>)}</select>
     <select aria-label="Filter agent" className="dui-select dui-select-bordered h-12 w-full rounded-2xl" value={draftOwner} onChange={event=>setDraftOwner(event.target.value)}><option value="all">{tr('All agents')}</option>{owners.map(option=><option key={option} value={option}>{option}</option>)}</select>
-    <button type="submit" className="dui-btn dui-btn-primary h-12 rounded-2xl px-6">Apply</button>
+    <button type="submit" className="dui-btn dui-btn-primary h-12 rounded-2xl px-6">{tr("Apply")}</button>
    </form>
    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by customer status">
     {[{value:'all',label:'All',count:stageRecords.length},...statusOptions.map(value=>({value,label:value,count:counts[value]||0}))].map(tab=><button key={tab.value} type="button" aria-pressed={statusFilter===tab.value} onClick={()=>{setStatusFilter(tab.value);setExpanded(null)}} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition-colors ${statusFilter===tab.value?'border-primary bg-primary text-primary-content':'border-primary/15 bg-base-100 text-base-content hover:bg-primary/5'}`}>
@@ -117,7 +117,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
     </button>)}
    </div>
    <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
-    <div><h2 className="text-lg font-semibold text-primary">Customer List</h2><p className="mt-0.5 text-xs text-base-content/60">{view==='remote'||view==='field'||view==='issues'?'Only customers with a saved '+(view==='remote'?'Remote Survey':view==='field'?'Field Verification':'Issue & Follow-up')+' record are listed.':'Each installation case appears once. Click the customer card to see more details.'}</p></div>
+    <div><h2 className="text-lg font-semibold text-primary">{tr("Customer List")}</h2><p className="mt-0.5 text-xs text-base-content/60">{view==='remote'||view==='field'||view==='issues'?'Only customers with a saved '+(view==='remote'?'Remote Survey':view==='field'?'Field Verification':'Issue & Follow-up')+' record are listed.':'{tr('Each installation case appears once. Click the customer card to see more details.')}'}</p></div>
     <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{visible.length.toLocaleString('id-ID')} {tr('customers')}</span>
    </div>
    <div className="space-y-2">
@@ -139,19 +139,19 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
      {isExpanded&&<div id={'d3-customer-'+c.id} className="space-y-3 border-t border-primary/10 bg-base-200/25 px-4 py-3">
       <p className="text-xs">Assigned agent: <strong>{c.assignedAgent}</strong></p>
       <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
-       <div><span className="block text-xs text-base-content/60">Case ID</span><strong>{c.id}</strong></div>
-       <div><span className="block text-xs text-base-content/60">Installation Date</span><strong>{c.activation}</strong></div>
-       <div><span className="block text-xs text-base-content/60">D+3 Due</span><strong>{due(c.activation)}</strong></div>
-       <div><span className="block text-xs text-base-content/60">Package</span><strong>{c.speed} Mbps</strong></div>
-       <div><span className="block text-xs text-base-content/60">Remote Survey</span><strong>{c.remoteCompleted?'Completed':'Pending'}</strong></div>
-       <div><span className="block text-xs text-base-content/60">Field Verification</span><strong>{!c.remoteCompleted?'Locked':c.fieldCompleted?'Completed':'Pending'}</strong></div>
-       <div><span className="block text-xs text-base-content/60">Open issues</span><strong>{openCount}</strong></div>
-       <div><span className="block text-xs text-base-content/60">Current Status</span><strong>{status(c)}</strong></div>
+       <div><span className="block text-xs text-base-content/60">{tr("Case ID")}</span><strong>{c.id}</strong></div>
+       <div><span className="block text-xs text-base-content/60">{tr("Installation Date")}</span><strong>{c.activation}</strong></div>
+       <div><span className="block text-xs text-base-content/60">{tr("D+3 Due")}</span><strong>{due(c.activation)}</strong></div>
+       <div><span className="block text-xs text-base-content/60">{tr("Package")}</span><strong>{c.speed} Mbps</strong></div>
+       <div><span className="block text-xs text-base-content/60">{tr("Remote Survey")}</span><strong >{tr(c.remoteCompleted?'Completed':'Pending')}</strong></div>
+       <div><span className="block text-xs text-base-content/60">{tr("Field Verification")}</span><strong >{tr(!c.remoteCompleted?'Locked':c.fieldCompleted?'Completed':'Pending')}</strong></div>
+       <div><span className="block text-xs text-base-content/60">{tr("Open issues")}</span><strong>{openCount}</strong></div>
+       <div><span className="block text-xs text-base-content/60">{tr("Current Status")}</span><strong >{tr(status(c))}</strong></div>
       </div>
       <div className="flex flex-wrap gap-2">
-       <Link href={root+'/customers?case='+encodeURIComponent(c.id)} className="dui-btn dui-btn-primary">View Customer Details</Link>
-       <Link href={root+'/remote?case='+encodeURIComponent(c.id)} className="dui-btn dui-btn-outline"><PhoneCall size={16}/> Remote Survey</Link>
-       {c.remoteCompleted?<Link href={root+'/field?case='+encodeURIComponent(c.id)} className="dui-btn dui-btn-outline"><ClipboardCheck size={16}/> Field Verification</Link>:<span className="dui-btn dui-btn-disabled" title="Complete Remote Survey first"><LockKeyhole size={16}/> Field Locked</span>}
+       <Link href={root+'/customers?case='+encodeURIComponent(c.id)} className="dui-btn dui-btn-primary">{tr("View Customer Details")}</Link>
+       <Link href={root+'/remote?case='+encodeURIComponent(c.id)} className="dui-btn dui-btn-outline"><PhoneCall size={16}/> {tr("Remote Survey")}</Link>
+       {c.remoteCompleted?<Link href={root+'/field?case='+encodeURIComponent(c.id)} className="dui-btn dui-btn-outline"><ClipboardCheck size={16}/> {tr("Field Verification")}</Link>:<span className="dui-btn dui-btn-disabled" title="Complete Remote Survey first"><LockKeyhole size={16}/> Field Locked</span>}
        <Link href={root+'/issues?case='+encodeURIComponent(c.id)} className="dui-btn dui-btn-outline"><Wrench size={16}/> Issues &amp; Follow-up</Link>
       </div>
      </div>}
