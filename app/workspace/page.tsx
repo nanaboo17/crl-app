@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import D3Preferences from '@/components/d3/D3Preferences'
 import { getLocale } from '@/lib/i18n/server'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase-server'
@@ -28,7 +29,7 @@ export default async function WorkspacePicker() {
     <div className="relative mx-auto max-w-3xl">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-violet-700 text-xs font-black text-white shadow-md shadow-violet-300">HiFi</span><div><p className="text-xs font-black">{tx("CRL Field Operations","CRL Operasional Lapangan")}</p><p className="text-[11px] text-slate-500">{tx("One account · Multiple workspaces","Satu akun · Banyak workspace")}</p></div></div>
-        <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-900">STAGING</span>
+        <div className="flex items-center gap-2"><D3Preferences /><span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-900">STAGING</span></div>
       </div>
       <header className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-700 via-purple-600 to-fuchsia-500 px-5 py-5 text-white shadow-lg shadow-violet-200 sm:px-6">
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full border-[25px] border-white/10" />
