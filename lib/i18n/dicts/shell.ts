@@ -24,6 +24,7 @@ export const shellMessages = defineMessages({
   'nav.agents': { en: 'Agents', id: 'Agen' },
   'nav.territories': { en: 'Territories', id: 'Teritori' },
   'nav.customers': { en: 'Customers', id: 'Pelanggan' },
+  'nav.d3InstallationQA': { en: 'D+3 Installation QA', id: 'D+3 QA Instalasi' },
   'nav.preVisits': { en: 'Pre-Visits', id: 'Pra-Kunjungan' },
   'nav.visits': { en: 'Visits', id: 'Kunjungan' },
   'nav.attendance': { en: 'Attendance', id: 'Kehadiran' },
