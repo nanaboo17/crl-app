@@ -319,6 +319,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
       <button type="button" className={crlForm.submitButton} onClick={submitStage} disabled={submitting||role==='superadmin'}>
        {submitting?'Menyimpan…':stage==='remote'?'Simpan Survei Telepon':'Simpan Verifikasi Lapangan'}
       </button>
+      {stage==='remote'&&current.remoteCompleted&&<div className="rounded-xl border border-success/30 bg-success/10 p-4"><p className="mb-3 flex items-center gap-2 text-sm font-bold"><CheckCircle2 size={18}/> Remote Survey Completed — Field Verification unlocked.</p><Link href={root+'/field?case='+encodeURIComponent(current.id)} className="dui-btn dui-btn-primary w-full"><ClipboardCheck size={17}/> Continue to Field Verification</Link></div>}
       <p className="text-center text-xs text-base-content/60"><Save size={14} className="mr-1 inline"/>Draft tersimpan di browser untuk kebutuhan review staging.</p>
      </div>
     </div>}
