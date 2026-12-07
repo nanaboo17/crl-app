@@ -1,2 +1,3 @@
-import { redirect } from 'next/navigation'
-export default function D3AgentIndex(){redirect('/d3/agent/customers')}
+import D3Dashboard from '@/components/d3/D3Dashboard'
+
+export default function Page(){return <D3Dashboard role="agent"/>}
