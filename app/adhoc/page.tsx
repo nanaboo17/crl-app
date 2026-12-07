@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import D3Preferences from '@/components/d3/D3Preferences'
 import { getLocale } from '@/lib/i18n/server'
 import { redirect } from 'next/navigation'
 import { ArrowLeft, ArrowRight, ClipboardCheck, FolderKanban, ShieldCheck } from 'lucide-react'
@@ -38,7 +39,7 @@ export default async function AdHocProjectPicker() {
           <Link href="/workspace" className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-violet-700 shadow-sm transition hover:bg-violet-100">
             <ArrowLeft size={15} /> {tx("Workspaces","Workspace")}
           </Link>
-          <span className="rounded-full border border-amber-200 bg-amber-100 px-3 py-1 text-[10px] font-bold tracking-wide text-amber-900">STAGING</span>
+          <div className="flex items-center gap-2"><D3Preferences /><span className="rounded-full border border-amber-200 bg-amber-100 px-3 py-1 text-[10px] font-bold tracking-wide text-amber-900">STAGING</span></div>
         </div>
 
         <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-violet-700 via-purple-600 to-fuchsia-500 px-5 py-5 text-white shadow-lg shadow-violet-200/60 sm:px-7 sm:py-6">
