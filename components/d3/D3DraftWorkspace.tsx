@@ -227,6 +227,28 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
    <div className="mt-5 flex flex-wrap gap-3"><Link className="dui-btn dui-btn-primary" href={root+'/remote?case='+encodeURIComponent(current.id)}><Phone size={17}/> Isi Remote Survey</Link><Link className="dui-btn dui-btn-outline" href={root+'/customers'}>Kembali ke Customers</Link></div>
   </section>
  </main>
+ if(formStage==='field' && (!pageView || pageView==='survey')) return (
+  <main className="mx-auto max-w-2xl space-y-4 px-3 py-5 text-base-content sm:px-6">
+   <Link href={root+'/field'} className="dui-btn dui-btn-ghost dui-btn-sm">← Field Verification customers</Link>
+   <header className="rounded-2xl border border-primary/15 bg-base-100 px-4 py-3">
+    <p className="text-[11px] font-bold uppercase tracking-wide text-primary">D+3 · Field Verification</p>
+    <h1 className="mt-1 text-lg font-bold">{current.customer}</h1>
+    <p className="text-xs text-base-content/60">{current.account} · {current.region} · {current.site}</p>
+   </header>
+   <D3FieldWizard
+    key={current.id}
+    customer={current}
+    onAnswer={updateAnswer}
+    onEvidence={onEvidenceSelected}
+    onGps={captureGps}
+    photoPreviews={photoPreviews}
+    onSubmit={submitStage}
+    submitting={submitting}
+    notice={notice}
+    disabled={role==='superadmin'}
+   />
+  </main>
+ )
  return <div className="mx-auto max-w-7xl space-y-5 px-3 py-6 text-base-content sm:px-6">
   <div className="flex flex-wrap gap-2"><Link className="dui-btn dui-btn-outline" href={root+'/customers'}>← Installation Customers</Link><Link className="dui-btn dui-btn-outline" href={root+'/remote?case='+encodeURIComponent(current.id)}>Remote Survey</Link><Link className="dui-btn dui-btn-outline" href={root+'/field?case='+encodeURIComponent(current.id)}>Field Verification</Link></div>
   <header className="rounded-3xl border border-violet-200 bg-gradient-to-r from-violet-100 via-amber-50 to-sky-100 p-5 text-slate-800 shadow-sm sm:p-7">
@@ -332,4 +354,114 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
    </section>
   </div>
  </div>
+}
+
+/**
+ * Progressive field checklist: one answer or photo at a time.
+ * The selected case stays fixed; status and submission rules are shared with the existing workflow.
+ */
+function D3FieldWizard({
+ customer, onAnswer, onEvidence, onGps, photoPreviews, onSubmit, submitting, notice, disabled,
+}:{
+ customer:Case
+ onAnswer:(id:string,value:string)=>void
+ onEvidence:(label:string,file:File|null)=>void
+ onGps:()=>void
+ photoPreviews:Record<string,string>
+ onSubmit:()=>void
+ submitting:boolean
+ notice:string
+ disabled:boolean
+}) {
+ const [step,setStep]=useState(0)
+ const [stepError,setStepError]=useState('')
+ const activeQuestions=fieldQuestions.filter(q=>visible(q,customer.field))
+ const totalSteps=activeQuestions.length+evidenceLabels.length+1
+ const index=Math.min(step,totalSteps-1)
+ const question=index<activeQuestions.length?activeQuestions[index]:null
+ const photoIndex=index-activeQuestions.length
+ const photoLabel=photoIndex>=0&&photoIndex<evidenceLabels.length?evidenceLabels[photoIndex]:null
+ const isReview=index===totalSteps-1
+ const percentage=Math.round(((index+1)/totalSteps)*100)
+
+ function advance(value?:string) {
+  if(question&&requires(question,customer.field)&&!String(value??customer.field[question.id]??'').trim()){
+   setStepError('Lengkapi jawaban ini untuk melanjutkan.')
+   return
+  }
+  if(photoLabel&&!customer.evidence[photoLabel]){
+   setStepError('Tambahkan foto sebelum melanjutkan.')
+   return
+  }
+  setStepError('')
+  setStep(i=>Math.min(i+1,totalSteps-1))
+ }
+ function recordAnswer(id:string,value:string,autoNext=false) {
+  onAnswer(id,value)
+  setStepError('')
+  if(autoNext)advance(value)
+ }
+ const progressDescription=isReview?'Review & submit':photoLabel?'Photo evidence':question?.section.split(' · ')[1]||'Field verification'
+ return <section className="overflow-hidden rounded-2xl border border-primary/15 bg-base-100 shadow-sm">
+  <div className="border-b border-primary/10 bg-gradient-to-r from-violet-50 to-fuchsia-50 px-4 py-4 sm:px-5">
+   <div className="flex items-center justify-between gap-2">
+    <span className="text-xs font-bold text-primary">{progressDescription}</span>
+    <span className="text-xs font-semibold text-base-content/60">Step {index+1} of {totalSteps}</span>
+   </div>
+   <div className="mt-3 h-2 overflow-hidden rounded-full bg-violet-100" role="progressbar" aria-label="Field verification progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
+    <div className="h-full rounded-full bg-primary transition-all" style={{width:percentage+'%'}}/>
+   </div>
+  </div>
+
+  <div className="space-y-5 p-4 sm:p-6">
+   {question&&<div className="space-y-4" key={question.id}>
+    <div>
+     <p className="text-xs font-bold text-primary">{question.id}</p>
+     <h2 className="mt-1 text-lg font-bold leading-snug">{question.label}{requires(question,customer.field)&&<span className="ml-1 text-error">*</span>}</h2>
+     <p className="mt-1 text-xs text-base-content/60">Pilih jawaban atau isi hasil pemeriksaan sebelum lanjut.</p>
+    </div>
+    {question.options?
+     <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={question.label}>
+      {question.options.map(option=><button key={option} type="button" disabled={disabled} aria-pressed={customer.field[question.id]===option}
+       onClick={()=>recordAnswer(question.id,option,true)}
+       className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition '+(customer.field[question.id]===option?'border-primary bg-primary/10 text-primary':'border-base-300 bg-base-100 hover:border-primary/50 hover:bg-primary/5')}>
+       {option}
+      </button>)}
+     </div>:
+     <div className="space-y-3">
+      {question.id==='F05'||question.id==='F06'?<button type="button" disabled={disabled} onClick={onGps} className="dui-btn dui-btn-outline dui-btn-sm w-full">Capture GPS &amp; visit time</button>:null}
+      {question.id==='F30'?<textarea rows={3} disabled={disabled} value={customer.field[question.id]||''} onChange={e=>recordAnswer(question.id,e.target.value)} placeholder="Optional notes" className="dui-textarea dui-textarea-bordered w-full"/>:
+       <input disabled={disabled} type={question.kind==='number'?'number':'text'} inputMode={question.kind==='number'?'decimal':undefined} value={customer.field[question.id]||''} onChange={e=>recordAnswer(question.id,e.target.value)} className="dui-input dui-input-bordered w-full" />}
+     </div>}
+   </div>}
+
+   {photoLabel&&<div className="space-y-4" key={photoLabel}>
+    <div><p className="text-xs font-bold text-primary">Photo {photoIndex+1} of {evidenceLabels.length}</p><h2 className="mt-1 text-lg font-bold">{photoLabel} <span className="text-error">*</span></h2><p className="mt-1 text-xs text-base-content/60">Upload or capture one evidence photo to proceed.</p></div>
+    <input type="file" accept="image/*" capture="environment" disabled={disabled} className="dui-file-input dui-file-input-bordered w-full"
+     onChange={event=>{
+      const file=event.target.files?.[0]||null
+      onEvidence(photoLabel,file)
+      setStepError('')
+      if(file)setStep(i=>Math.min(i+1,totalSteps-1))
+     }}/>
+    {photoPreviews[customer.id+'::'+photoLabel]&&<img src={photoPreviews[customer.id+'::'+photoLabel]} alt={'Evidence '+photoLabel} className="max-h-56 w-full rounded-xl object-contain"/>}
+    {customer.evidence[photoLabel]&&<p className="text-xs text-success">Selected: {customer.evidence[photoLabel]}</p>}
+   </div>}
+
+   {isReview&&<div className="space-y-3">
+    <div><p className="text-xs font-bold text-primary">Final step</p><h2 className="mt-1 text-lg font-bold">Review &amp; submit Field Verification</h2></div>
+    <p className="text-sm text-base-content/70">Please check the answers and photo evidence before submitting. You can go back to change any response.</p>
+    <div className="rounded-xl bg-base-200/60 p-3 text-sm"><strong>{activeQuestions.filter(q=>!requires(q,customer.field)||String(customer.field[q.id]||'').trim()).length}/{activeQuestions.length}</strong> questions completed · <strong>{evidenceLabels.filter(label=>customer.evidence[label]).length}/{evidenceLabels.length}</strong> photos selected</div>
+    <button type="button" disabled={submitting||disabled} onClick={onSubmit} className="dui-btn dui-btn-primary w-full">{submitting?'Saving…':'Submit Field Verification'}</button>
+    {disabled&&<p className="text-xs text-base-content/60">Only the assigned agent can submit the verification.</p>}
+   </div>}
+
+   {stepError&&<p role="alert" className="rounded-lg bg-error/10 p-3 text-sm text-error">{stepError}</p>}
+   {notice&&<p role="status" className="rounded-lg bg-primary/10 p-3 text-sm text-base-content">{notice}</p>}
+   <div className="flex items-center justify-between gap-3 border-t border-base-200 pt-4">
+    <button type="button" disabled={index===0} className="dui-btn dui-btn-outline dui-btn-sm" onClick={()=>{setStep(i=>Math.max(0,i-1));setStepError('')}}>← Back</button>
+    {!isReview&&<button type="button" disabled={disabled} className="dui-btn dui-btn-primary dui-btn-sm" onClick={()=>advance()}>{question&&!requires(question,customer.field)?'Skip / Next':'Next'} →</button>}
+   </div>
+  </div>
+ </section>
 }
