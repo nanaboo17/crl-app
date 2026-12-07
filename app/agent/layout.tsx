@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase-server'
 import SuperadminShell from '@/components/superadmin/SuperadminShell'
 import AgentFormTooltips from '@/components/agent/AgentFormTooltips'
 import AgentLocationTracker from '@/components/agent/AgentLocationTracker'
+import AgentPdpAcknowledgement from '@/components/agent/AgentPdpAcknowledgement'
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -50,6 +51,7 @@ export default async function AgentLayout({
       }}
     >
       <AgentFormTooltips />
+      <AgentPdpAcknowledgement />
       <SuperadminShell
         agentName={agent.agent_name ?? 'Agent'}
         email={agent.email}
