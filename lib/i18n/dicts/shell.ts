@@ -26,6 +26,7 @@ export const shellMessages = defineMessages({
   'nav.customers': { en: 'Customers', id: 'Pelanggan' },
   'nav.switchWorkspace': { en: 'Switch Workspace', id: 'Pindah Workspace' },
   'nav.d3InstallationQA': { en: 'D+3 Installation QA', id: 'D+3 QA Instalasi' },
+  'nav.d3Customers': { en: 'Installation Customers', id: 'Pelanggan Instalasi' },
   'nav.d3Remote': { en: 'Remote Survey', id: 'Survei Telepon' },
   'nav.d3Field': { en: 'Field Verification', id: 'Verifikasi Lapangan' },
   'nav.d3Issues': { en: 'Issues & Follow-up', id: 'Kendala & Tindak Lanjut' },
