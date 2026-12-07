@@ -101,7 +101,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
    <h1 className="text-2xl font-bold text-base-content">{sectionTitle}</h1>
    <p className="text-sm text-base-content/60">Select a customer to view details and continue the workflow.</p>
   </header>
-  <section className="space-y-5 rounded-[28px] border border-primary/15 bg-base-100/95 p-4 shadow-sm sm:p-6">
+  <section className="space-y-3 rounded-2xl border border-primary/15 bg-base-100/95 p-3 shadow-sm sm:p-4">
    <h2 className="flex items-center gap-2 text-base font-bold text-primary"><Filter size={19}/> Filter Customers</h2>
    <form className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(170px,220px)_minmax(170px,220px)_auto]" onSubmit={event=>{event.preventDefault();setSearch(draftSearch);setRegionFilter(draftRegion);setOwnerFilter(draftOwner);setExpanded(null)}}>
     <div className="relative"><Search size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary/70"/><input type="search" aria-label="Search customers" className="dui-input dui-input-bordered h-12 w-full rounded-2xl !pl-12" placeholder="Search name, account, case ID, agent, or area..." value={draftSearch} onChange={event=>setDraftSearch(event.target.value)}/></div>
@@ -114,28 +114,28 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
      {tab.label}<span className={`rounded-full px-2 py-1 text-xs ${statusFilter===tab.value?'bg-base-100/20 text-primary-content':'bg-primary/10 text-primary'}`}>{tab.count.toLocaleString('id-ID')}</span>
     </button>)}
    </div>
-   <div className="flex flex-wrap items-end justify-between gap-3 pt-2">
-    <div><h2 className="text-xl font-semibold text-primary">Customer List</h2><p className="mt-1 text-sm text-base-content/60">Each installation case appears once. Click the customer card to see more details.</p></div>
-    <span className="rounded-full bg-primary/10 px-4 py-2 text-sm font-bold text-primary">{visible.length.toLocaleString('id-ID')} customers</span>
+   <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
+    <div><h2 className="text-lg font-semibold text-primary">Customer List</h2><p className="mt-0.5 text-xs text-base-content/60">Each installation case appears once. Click the customer card to see more details.</p></div>
+    <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{visible.length.toLocaleString('id-ID')} customers</span>
    </div>
-   <div className="space-y-3">
+   <div className="space-y-2">
    {visible.map((c,index)=>{
     const isExpanded=expanded===c.id
     const openCount=c.issues.filter(i=>i.status!=='Verified').length
-    return <article key={c.id} className="overflow-hidden rounded-[24px] border border-primary/15 bg-base-100 transition-shadow hover:shadow-sm">
-     <button type="button" aria-expanded={isExpanded} aria-controls={'d3-customer-'+c.id} onClick={()=>setExpanded(isExpanded?null:c.id)} className="flex w-full flex-wrap items-center gap-3 p-4 text-left sm:gap-4 sm:px-5 sm:py-5">
-      <span aria-hidden="true" className={`h-12 w-12 shrink-0 rounded-2xl ${['bg-violet-100','bg-green-100','bg-amber-100','bg-sky-100'][index%4]}`}/>
-      <span className="min-w-0 flex-[2_1_200px]"><strong className="block truncate text-base font-extrabold text-base-content">{c.customer}</strong><span className="text-sm text-base-content/60">{c.account}</span></span>
-      <span className="min-w-0 flex-[1_1_170px] text-sm text-base-content/70"><span className="block">{c.region} · {c.circle||'Unmapped'}</span><span className="block truncate">{c.site}</span></span>
-      <span className="flex flex-wrap items-center gap-2">
-       <span className="rounded-full bg-sky-100 px-3 py-2 text-xs font-bold text-blue-700">D+3</span>
-       <span className="rounded-full bg-violet-100 px-3 py-2 text-xs font-bold text-violet-700">{workflowStatus(c)}</span>
-       {openCount>0&&<span className="rounded-full bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800">{openCount} issues</span>}
+    return <article key={c.id} className="overflow-hidden rounded-2xl border border-primary/15 bg-base-100 transition-shadow hover:shadow-sm">
+     <button type="button" aria-expanded={isExpanded} aria-controls={'d3-customer-'+c.id} onClick={()=>setExpanded(isExpanded?null:c.id)} className="flex w-full flex-wrap items-center gap-2 px-3 py-2.5 text-left sm:gap-3 sm:px-4 sm:py-3">
+      <span aria-hidden="true" className={`h-9 w-9 shrink-0 rounded-xl ${['bg-violet-100','bg-green-100','bg-amber-100','bg-sky-100'][index%4]}`}/>
+      <span className="min-w-0 flex-[2_1_180px]"><strong className="block truncate text-sm font-bold text-base-content">{c.customer}</strong><span className="text-xs text-base-content/60">{c.account}</span></span>
+      <span className="min-w-0 flex-[1_1_150px] text-xs text-base-content/70"><span className="block">{c.region} · {c.circle||'Unmapped'}</span><span className="block truncate">{c.site}</span></span>
+      <span className="flex flex-wrap items-center gap-1.5">
+       <span className="rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-bold text-blue-700">D+3</span>
+       <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-bold text-violet-700">{workflowStatus(c)}</span>
+       {openCount>0&&<span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">{openCount} issues</span>}
       </span>
-      <span className="ml-auto text-primary">{isExpanded?<ChevronUp size={20}/>:<ChevronDown size={20}/>}</span>
+      <span className="ml-auto text-primary">{isExpanded?<ChevronUp size={17}/>:<ChevronDown size={17}/>}</span>
      </button>
-     {isExpanded&&<div id={'d3-customer-'+c.id} className="space-y-4 border-t border-primary/10 bg-base-200/25 px-5 py-5">
-      <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+     {isExpanded&&<div id={'d3-customer-'+c.id} className="space-y-3 border-t border-primary/10 bg-base-200/25 px-4 py-3">
+      <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
        <div><span className="block text-xs text-base-content/60">Case ID</span><strong>{c.id}</strong></div>
        <div><span className="block text-xs text-base-content/60">Installation Date</span><strong>{c.activation}</strong></div>
        <div><span className="block text-xs text-base-content/60">D+3 Due</span><strong>{due(c.activation)}</strong></div>
