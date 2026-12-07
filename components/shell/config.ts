@@ -115,9 +115,10 @@ export const agentConfig: ShellConfig = {
 /** Separate D+3 navigation, rendered by the same CRL shell (not the recovery sidebar). */
 export const d3AgentConfig: ShellConfig = {
   ...agentConfig,
-  home: '/d3/agent/customers',
+  home: '/d3/agent',
   navGroups: [
     overviewGroup([
+      { href: '/d3/agent', labelKey: 'common.dashboard', icon: LayoutDashboard, exact: true },
       { href: '/d3/agent/customers', labelKey: 'nav.d3Customers', icon: Building2 },
       { href: '/workspace', labelKey: 'nav.switchWorkspace', icon: ArrowLeftRight, exact: true },
     ]),
@@ -130,9 +131,10 @@ export const d3AgentConfig: ShellConfig = {
 }
 export const d3SuperadminConfig: ShellConfig = {
   ...superadminConfig,
-  home: '/d3/superadmin/customers',
+  home: '/d3/superadmin',
   navGroups: [
     overviewGroup([
+      { href: '/d3/superadmin', labelKey: 'common.dashboard', icon: LayoutDashboard, exact: true },
       { href: '/d3/superadmin/customers', labelKey: 'nav.d3Customers', icon: Building2 },
       { href: '/workspace', labelKey: 'nav.switchWorkspace', icon: ArrowLeftRight, exact: true },
     ]),
