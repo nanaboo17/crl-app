@@ -141,7 +141,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
        <div><span className="block text-xs text-base-content/60">D+3 Due</span><strong>{due(c.activation)}</strong></div>
        <div><span className="block text-xs text-base-content/60">Package</span><strong>{c.speed} Mbps</strong></div>
        <div><span className="block text-xs text-base-content/60">Remote Survey</span><strong>{c.remoteCompleted?'Completed':'Pending'}</strong></div>
-       <div><span className="block text-xs text-base-content/60">Field Verification</span><strong>{!c.remoteCompleted?'Locked':c.fieldCompleted?'Completed':'Pending'} · {c.assignedAgent}</strong></div>
+       <div><span className="block text-xs text-base-content/60">Field Verification</span><strong>{!c.remoteCompleted?'Locked':c.fieldCompleted?'Completed':'Pending'}</strong></div>
        <div><span className="block text-xs text-base-content/60">Open issues</span><strong>{openCount}</strong></div>
        <div><span className="block text-xs text-base-content/60">Current Status</span><strong>{status(c)}</strong></div>
       </div>
