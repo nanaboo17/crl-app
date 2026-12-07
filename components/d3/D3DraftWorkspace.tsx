@@ -6,7 +6,7 @@ import { ArrowLeftRight, CheckCircle2, ClipboardCheck, FileImage, Phone, Save, S
 type Stage = 'remote' | 'field'
 type Question = { id: string; section: string; label: string; kind?: 'select' | 'text' | 'number' | 'date' | 'file'; options?: string[]; required?: boolean }
 type Issue = { id: string; priority: string; description: string; status: string; owner: string }
-type Case = { id: string; customer: string; account: string; region: string; site: string; activation: string; speed: string; remoteOwner: string; fieldOwner: string; remote: Record<string,string>; field: Record<string,string>; remoteCompleted: boolean; fieldCompleted: boolean; evidence: Record<string,string>; issues: Issue[]; history: string[] }
+type Case = { id: string; customer: string; account: string; region: string; circle?: string | null; site: string; activation: string; speed: string; remoteOwner: string; fieldOwner: string; remote: Record<string,string>; field: Record<string,string>; remoteCompleted: boolean; fieldCompleted: boolean; evidence: Record<string,string>; issues: Issue[]; history: string[] }
 const remoteQuestions: Question[] = [
   {id:'R01',section:'A · Contact',label:'Apakah pelanggan berhasil dihubungi?',options:['Berhasil','Tidak dijawab','Nomor salah','Tidak aktif']},
   {id:'R02',section:'A · Contact',label:'Siapa yang menerima panggilan?',options:['Pelanggan','Keluarga','Perwakilan','Lainnya']},
@@ -64,6 +64,14 @@ const fieldQuestions: Question[] = [
   {id:'F31',section:'E · Wi-Fi',label:'Connection stability',options:['Stable','Unstable']},
   {id:'F32',section:'F · Customer confirmation',label:'Customer confirms inspection findings?',options:['Confirmed','Disagrees','Declined']},
 ]
+function getCircleFromRegion(region: string): 'JAYA' | 'JAVA' | 'SUMATRA' | null {
+  const v = region.toUpperCase().trim().replace(/^\\d{1,2}[.\\s-]+/, '').replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ')
+  if (['JAYA','JABO 1','JABO1','JABODETABEK 1','JABODETABEK1','JABO 2','JABO2','JABODETABEK 2','JABODETABEK2','WJ','WEST JAVA','JAWA BARAT'].includes(v)) return 'JAYA'
+  if (['JAVA','CJ','CENTRAL JAVA','JAWA TENGAH','EJ','EAST JAVA','JAWA TIMUR'].includes(v)) return 'JAVA'
+  if (['SUMATRA','NS','NORTH SUMATERA','NORTH SUMATRA','SUMATERA UTARA','SUMATRA UTARA','SS','SOUTH SUMATERA','SOUTH SUMATRA','SUMATERA SELATAN','SUMATRA SELATAN'].includes(v)) return 'SUMATRA'
+  return null
+}
+const withCircle = (c: Case): Case => ({ ...c, circle: getCircleFromRegion(c.region) })
 const evidenceLabels = ['ONT / Modem','Fiber routing','PON / LOS','Speed test','Wi-Fi coverage','Installation overview']
 const initialCases: Case[] = [
   {id:'D3-DEMO-001',customer:'Contoh Pelanggan A',account:'DEMO-000001',region:'JAVA',site:'DEMO-EJ-01',activation:'2026-12-04',speed:'100',remoteOwner:'Agent A',fieldOwner:'Agent B',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
@@ -103,7 +111,7 @@ function autoIssues(c:Case,stage:Stage) {
  return result
 }
 export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
- const [cases,setCases]=useState<Case[]>(initialCases)
+ const [cases,setCases]=useState<Case[]>(initialCases.map(withCircle))
  const [selected,setSelected]=useState('D3-DEMO-001')
  const [stage,setStage]=useState<Stage>('remote')
  const [search,setSearch]=useState('')
@@ -113,16 +121,30 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
  const [issueText,setIssueText]=useState('')
  const [issuePriority,setIssuePriority]=useState('P2')
  const [loaded,setLoaded]=useState(false)
- useEffect(()=>{try{const saved=window.sessionStorage.getItem('crl_d3_staging_draft_v1');if(saved){const rows=JSON.parse(saved) as Case[];if(Array.isArray(rows)&&rows.length===3)setCases(rows)}}catch{}setLoaded(true)},[])
+ const [newRegion,setNewRegion]=useState('EJ')
+ const [newAccount,setNewAccount]=useState('')
+ const [newCustomer,setNewCustomer]=useState('')
+ useEffect(()=>{try{const saved=window.sessionStorage.getItem('crl_d3_staging_draft_v1');if(saved){const rows=JSON.parse(saved) as Case[];if(Array.isArray(rows)&&rows.length>=3)setCases(rows.map(withCircle))}}catch{}setLoaded(true)},[])
  useEffect(()=>{if(loaded)window.sessionStorage.setItem('crl_d3_staging_draft_v1',JSON.stringify(cases))},[cases,loaded])
  const current=cases.find(c=>c.id===selected)||cases[0]
  const answers=stage==='remote'?current.remote:current.field
  const questions=stage==='remote'?remoteQuestions:fieldQuestions
- const update=(patch:Partial<Case>)=>setCases(list=>list.map(c=>c.id===current.id?{...c,...patch}:c))
+ const update=(patch:Partial<Case>)=>setCases(list=>list.map(c=>c.id===current.id?withCircle({...c,...patch}):c))
  const updateAnswer=(id:string,value:string)=>update({[stage]:{...answers,[id]:value}})
  const completed=cases.filter(c=>caseStatus(c)==='Verified').length
  const pending=cases.filter(c=>caseStatus(c)==='Pending').length
  const issues=cases.reduce((n,c)=>n+c.issues.filter(i=>i.status!=='Verified').length,0)
+ function addDemoCase() {
+  if(!newCustomer.trim()||!newAccount.trim()){setNotice('Customer name and billing account are required.');return}
+  const circle=getCircleFromRegion(newRegion)
+  if(!circle){setNotice('Region is not mapped to a CRL circle.');return}
+  if(cases.some(c=>c.account===newAccount.trim())){setNotice('Demo billing account already exists.');return}
+  const id='D3-DEMO-'+String(Date.now())
+  const created: Case=withCircle({id,customer:newCustomer.trim(),account:newAccount.trim(),region:newRegion,site:'DEMO-SITE',activation:new Date().toISOString().slice(0,10),speed:'100',remoteOwner:'Unassigned',fieldOwner:'Unassigned',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[new Date().toISOString()+' · Circle auto-assigned to '+circle+' from region '+newRegion]})
+  setCases(list=>[...list,created])
+  setSelected(id);setNewCustomer('');setNewAccount('')
+  setNotice('Demo installation routed automatically: '+newRegion+' → '+circle+'. Assign remote/field agents within that circle.')
+ }
  function captureGps() {
   if(!navigator.geolocation){setNotice('GPS is unavailable on this device.');return}
   navigator.geolocation.getCurrentPosition(p=>{
@@ -143,6 +165,7 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
  }
  function reassign(){
   if(!newOwner.trim()||!reassignReason.trim()){setNotice('Masukkan nama/email owner baru dan alasan reassignment.');return}
+  if(!current.circle){setNotice('Circle must be mapped before reassignment.');return}
   const key=stage==='remote'?'remoteOwner':'fieldOwner'
   update({[key]:newOwner.trim(),history:[...current.history,new Date().toISOString()+' · '+stage+' reassigned from '+current[key]+' to '+newOwner.trim()+' · '+reassignReason.trim()]})
   setNewOwner('');setReassignReason('');setNotice('Ownership updated for '+stage+' activity only.')
@@ -160,9 +183,9 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
   <p className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm"><strong>Prototype:</strong> These are fictional cases. Changes are saved in this browser tab session for review only. No real customer data, assignment, attendance, photo upload, or Supabase D+3 records are created. Technical pass/fail thresholds are not yet configured.</p>
   <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Eligible',cases.length],['Pending',pending],['Verified',completed],['Open issues',issues]].map(([label,value])=><div key={label} className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm"><p className="text-xs font-semibold text-base-content/60">{label}</p><p className="mt-1 text-3xl font-black">{value}</p></div>)}</div>
   <div className="grid gap-4 lg:grid-cols-[310px_minmax(0,1fr)]">
-   <aside className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-4"><label className="block text-sm font-bold">Installation cases</label><input className="dui-input dui-input-bordered w-full" placeholder="Search customer / site" value={search} onChange={e=>setSearch(e.target.value)}/>{cases.filter(c=>(c.customer+' '+c.account+' '+c.site).toLowerCase().includes(search.toLowerCase())).map(c=><button key={c.id} type="button" onClick={()=>{setSelected(c.id);setNotice('')}} className={'w-full rounded-xl border p-3 text-left transition '+(selected===c.id?'border-primary bg-primary/10':'border-base-300 hover:bg-base-200')}><p className="font-bold">{c.customer}</p><p className="text-xs text-base-content/60">{c.account} · {c.region}</p><p className="mt-1 text-xs">D+3: {dueDate(c.activation)} · {caseStatus(c)}</p></button>)}<button type="button" className="dui-btn dui-btn-outline w-full" onClick={()=>{setCases(initialCases);setNotice('Demo reset to sample cases.')}}>Reset demo data</button></aside>
+   <aside className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-4"><label className="block text-sm font-bold">Installation cases</label><input className="dui-input dui-input-bordered w-full" placeholder="Search customer / site" value={search} onChange={e=>setSearch(e.target.value)}/>{cases.filter(c=>(c.customer+' '+c.account+' '+c.site+' '+c.region+' '+(c.circle||'')).toLowerCase().includes(search.toLowerCase())).map(c=><button key={c.id} type="button" onClick={()=>{setSelected(c.id);setNotice('')}} className={'w-full rounded-xl border p-3 text-left transition '+(selected===c.id?'border-primary bg-primary/10':'border-base-300 hover:bg-base-200')}><p className="font-bold">{c.customer}</p><p className="text-xs text-base-content/60">{c.account} · {c.region} → {c.circle||'Unmapped'}</p><p className="mt-1 text-xs">D+3: {dueDate(c.activation)} · {caseStatus(c)}</p></button>)}{role==='superadmin'&&<div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3"><p className="text-sm font-bold">Create demo installation & auto-assign circle</p><input className="dui-input dui-input-bordered w-full" placeholder="Customer name" value={newCustomer} onChange={e=>setNewCustomer(e.target.value)}/><input className="dui-input dui-input-bordered w-full" placeholder="Demo billing account" value={newAccount} onChange={e=>setNewAccount(e.target.value)}/><select className="dui-select dui-select-bordered w-full" value={newRegion} onChange={e=>setNewRegion(e.target.value)}>{['JABO 1','JABO 2','WJ','CJ','EJ','NS','SS','06. North Sumatera','07. South Sumatera'].map(x=><option key={x}>{x}</option>)}</select><p className="text-xs font-semibold">Automatically routed to: {getCircleFromRegion(newRegion)||'Unmapped'}</p><button type="button" className="dui-btn dui-btn-primary w-full" onClick={addDemoCase}>Create demo case</button></div>}<button type="button" className="dui-btn dui-btn-outline w-full" onClick={()=>{setCases(initialCases.map(withCircle));setNotice('Demo reset to sample cases.')}}>Reset demo data</button></aside>
    <section className="min-w-0 space-y-4">
-    <div className="rounded-2xl border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-xs text-base-content/60">{current.id} · {current.site}</p><h2 className="text-xl font-black">{current.customer}</h2><p className="text-sm text-base-content/60">Activation: {current.activation} · D+3: {dueDate(current.activation)} · Package: {current.speed} Mbps</p></div><span className="h-fit rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">{caseStatus(current)}</span></div><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Remote owner</p><p className="font-bold">{current.remoteOwner}</p><p className="text-xs">{current.remoteCompleted?'Completed':'Not complete'}</p></div><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Field owner</p><p className="font-bold">{current.fieldOwner}</p><p className="text-xs">{current.fieldCompleted?'Passed':'Not passed'}</p></div></div></div>
+    <div className="rounded-2xl border border-base-300 bg-base-100 p-4"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-xs text-base-content/60">{current.id} · {current.site}</p><h2 className="text-xl font-black">{current.customer}</h2><p className="text-sm text-base-content/60">Activation: {current.activation} · D+3: {dueDate(current.activation)} · Package: {current.speed} Mbps · Circle: {current.circle||'UNMAPPED'}</p></div><span className="h-fit rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">{caseStatus(current)}</span></div><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Remote owner</p><p className="font-bold">{current.remoteOwner}</p><p className="text-xs">{current.remoteCompleted?'Completed':'Not complete'}</p></div><div className="rounded-xl bg-base-200 p-3"><p className="text-xs text-base-content/60">Field owner</p><p className="font-bold">{current.fieldOwner}</p><p className="text-xs">{current.fieldCompleted?'Passed':'Not passed'}</p></div></div></div>
     <div className="rounded-2xl border border-base-300 bg-base-100 p-4">
      <div className="mb-4 flex flex-wrap gap-2"><button type="button" className={'dui-btn '+(stage==='remote'?'dui-btn-primary':'dui-btn-outline')} onClick={()=>{setStage('remote');setNotice('')}}><Phone size={16}/> Remote Survey</button><button type="button" className={'dui-btn '+(stage==='field'?'dui-btn-primary':'dui-btn-outline')} onClick={()=>{setStage('field');setNotice('')}}><ClipboardCheck size={16}/> Field Verification</button></div>
      <div className="mb-4 flex items-center gap-2 text-sm"><ShieldAlert size={17}/><span>{stage==='remote'?'Stage 1: customer contact & first-three-day experience':'Stage 2: on-site physical and technical quality verification'}</span></div>
@@ -174,7 +197,7 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
     </div>
     <div className="grid gap-4 xl:grid-cols-2">
      <section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><Wrench size={17}/> Issue & escalation</h3><div className="space-y-2">{current.issues.length===0?<p className="text-sm text-base-content/60">No issues recorded.</p>:current.issues.map(i=><div key={i.id} className="rounded-xl border border-base-300 p-3 text-sm"><p className="font-bold">{i.priority} · {i.description}</p><p className="text-xs text-base-content/60">Owner: {i.owner}</p><select className="dui-select dui-select-bordered mt-2 w-full" value={i.status} onChange={e=>updateIssue(i.id,e.target.value)}>{['Open','Assigned','In Progress','Resolved','Verified'].map(s=><option key={s}>{s}</option>)}</select></div>)}</div><div className="mt-3 space-y-2"><input className="dui-input dui-input-bordered w-full" placeholder="New issue description" value={issueText} onChange={e=>setIssueText(e.target.value)}/><div className="flex gap-2"><select className="dui-select dui-select-bordered" value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}>{['P1','P2','P3','P4'].map(p=><option key={p}>{p}</option>)}</select><button type="button" className="dui-btn dui-btn-outline" onClick={addIssue}>Add issue</button></div></div></section>
-     <section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><ArrowLeftRight size={17}/> Flexible reassignment</h3><p className="mb-3 text-xs text-base-content/60">Reassigning the {stage} owner does not change the other stage. Demo action is available for role review, including agent request scenarios.</p><input className="dui-input dui-input-bordered mb-2 w-full" placeholder="New agent name / email" value={newOwner} onChange={e=>setNewOwner(e.target.value)}/><textarea className="dui-textarea dui-textarea-bordered mb-2 w-full" placeholder="Reason for reassignment" value={reassignReason} onChange={e=>setReassignReason(e.target.value)}/><button type="button" className="dui-btn dui-btn-outline" disabled={role!=='superadmin'} onClick={reassign}>Reassign {stage} owner</button>{role==='agent'&&<p className="mt-2 text-xs text-base-content/60">Only Superadmin can commit reassignment. Agent may request via supervisor.</p>}</section>
+     <section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><ArrowLeftRight size={17}/> Flexible reassignment</h3><p className="mb-3 text-xs text-base-content/60">Case belongs to circle {current.circle||'UNMAPPED'} (region: {current.region}). Reassignment stays in this circle. The prototype does not verify real agent membership.</p><input className="dui-input dui-input-bordered mb-2 w-full" placeholder="New agent name / email" value={newOwner} onChange={e=>setNewOwner(e.target.value)}/><textarea className="dui-textarea dui-textarea-bordered mb-2 w-full" placeholder="Reason for reassignment" value={reassignReason} onChange={e=>setReassignReason(e.target.value)}/><button type="button" className="dui-btn dui-btn-outline" disabled={role!=='superadmin'} onClick={reassign}>Reassign {stage} owner</button>{role==='agent'&&<p className="mt-2 text-xs text-base-content/60">Only Superadmin can commit reassignment. Agent may request via supervisor.</p>}</section>
     </div>
     <section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="font-black">Audit history (demo)</h3>{current.history.length?<ul className="mt-2 space-y-1 text-xs text-base-content/70">{current.history.slice().reverse().map((v,i)=><li key={i}>{v}</li>)}</ul>:<p className="mt-2 text-sm text-base-content/60">No actions recorded yet.</p>}</section>
    </section>
