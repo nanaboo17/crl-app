@@ -150,7 +150,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
  const answered=questions.filter(q=>requires(q,answers)&&visible(q,answers)&&String(answers[q.id]||'').trim()).length
  const requiredCount=questions.filter(q=>requires(q,answers)&&visible(q,answers)).length
  const update=(patch:Partial<Case>)=>setCases(list=>list.map(c=>c.id===current.id?withCircle({...c,...patch}):c))
- const updateAnswer=(id:string,value:string)=>update({[stage]:{...answers,[id]:value}})
+ const updateAnswer=(id:string,value:string)=>update(stage==='remote'?{remote:{...answers,[id]:value},remoteCompleted:false,fieldCompleted:false}:{field:{...answers,[id]:value}})
  const completed=cases.filter(c=>caseStatus(c)==='Verified').length
  const pending=cases.filter(c=>caseStatus(c)==='Pending').length
  const issues=cases.reduce((n,c)=>n+c.issues.filter(i=>i.status!=='Verified').length,0)
@@ -189,6 +189,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
  }
  function changeStage(next:Stage){setStage(next);setNotice('')}
  function submitStage() {
+  if(stage==='field'&&!current.remoteCompleted){setNotice('Selesaikan Remote Survey sebelum melakukan Field Verification.');return}
   if(submitting)return
   setSubmitting(true)
   try {
@@ -216,6 +217,15 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
   setIssueText('');setNotice('Issue added to case.')
  }
  function updateIssue(id:string,status:string){update({issues:current.issues.map(i=>i.id===id?{...i,status}:i),history:[...current.history,new Date().toISOString()+' · '+id+' → '+status]})}
+ if(formStage==='field'&&!loaded)return <main className="mx-auto max-w-3xl px-4 py-10"><div className="dui-card border border-base-300 bg-base-100 p-6 shadow-sm"><p className="dui-loading dui-loading-spinner dui-loading-md"/> Memeriksa status Remote Survey...</div></main>
+ if(formStage==='field'&&!current.remoteCompleted)return <main className="mx-auto max-w-3xl space-y-4 px-4 py-10 text-base-content">
+  <Link href={root+'/customers'} className="dui-btn dui-btn-outline">← Installation Customers</Link>
+  <section className="dui-card border border-warning/40 bg-base-100 p-6 shadow-sm">
+   <div className="flex items-center gap-3"><ShieldAlert size={28} className="text-warning"/><div><p className="text-xs font-bold uppercase tracking-widest text-warning">FIELD VERIFICATION LOCKED</p><h1 className="text-2xl font-black">Remote Survey harus selesai terlebih dahulu</h1></div></div>
+   <p className="mt-4 text-sm text-base-content/70">Pelanggan: <strong>{current.customer}</strong> · {current.account}. Field Verification hanya dapat dimulai setelah Remote Survey untuk pelanggan ini disubmit dengan lengkap.</p>
+   <div className="mt-5 flex flex-wrap gap-3"><Link className="dui-btn dui-btn-primary" href={root+'/remote?case='+encodeURIComponent(current.id)}><Phone size={17}/> Isi Remote Survey</Link><Link className="dui-btn dui-btn-outline" href={root+'/customers'}>Kembali ke Customers</Link></div>
+  </section>
+ </main>
  return <div className="mx-auto max-w-7xl space-y-5 px-3 py-6 text-base-content sm:px-6">
   <div className="flex flex-wrap gap-2"><Link className="dui-btn dui-btn-outline" href={root+'/customers'}>← Installation Customers</Link><Link className="dui-btn dui-btn-outline" href={root+'/remote?case='+encodeURIComponent(current.id)}>Remote Survey</Link><Link className="dui-btn dui-btn-outline" href={root+'/field?case='+encodeURIComponent(current.id)}>Field Verification</Link></div>
   <header className="rounded-3xl border border-violet-200 bg-gradient-to-r from-violet-100 via-amber-50 to-sky-100 p-5 text-slate-800 shadow-sm sm:p-7">
