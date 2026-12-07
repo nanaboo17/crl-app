@@ -1,5 +1,6 @@
 import {
   Building2,
+  ArrowLeftRight,
   CalendarCheck2,
   ClipboardList,
   FileBarChart2,
@@ -51,6 +52,7 @@ export const superadminConfig: ShellConfig = {
   navGroups: [
     overviewGroup([
       { href: '/superadmin', labelKey: 'common.dashboard', icon: LayoutDashboard, exact: true },
+      { href: '/workspace', labelKey: 'nav.switchWorkspace', icon: ArrowLeftRight, exact: true },
     ]),
     managementGroup([
       { href: '/superadmin/agents', labelKey: 'nav.agents', icon: Users },
@@ -74,6 +76,7 @@ export const adminConfig: ShellConfig = {
   navGroups: [
     overviewGroup([
       { href: '/admin', labelKey: 'common.dashboard', icon: LayoutDashboard, exact: true },
+      { href: '/workspace', labelKey: 'nav.switchWorkspace', icon: ArrowLeftRight, exact: true },
     ]),
     managementGroup([
       { href: '/admin/territories', labelKey: 'nav.territories', icon: MapPinned },
@@ -92,6 +95,7 @@ export const agentConfig: ShellConfig = {
   navGroups: [
     overviewGroup([
       { href: '/agent', labelKey: 'common.dashboard', icon: LayoutDashboard, exact: true },
+      { href: '/workspace', labelKey: 'nav.switchWorkspace', icon: ArrowLeftRight, exact: true },
     ]),
     managementGroup([
       { href: '/agent/incentives', labelKey: 'nav.incentives', icon: Wallet },
