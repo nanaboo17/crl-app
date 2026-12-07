@@ -127,7 +127,7 @@ function autoIssues(c:Case,stage:Stage) {
  return result
 }
 export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'|'superadmin';formStage?:'remote'|'field';pageView?:'survey'|'issues'|'assignments'}) {
- const {tr,q}=useD3Translation()
+ const {tr,q:translateQuestion}=useD3Translation()
  const routeParams = useSearchParams()
  const section = routeParams.get('section')
  const caseId = routeParams.get('case')
@@ -348,15 +348,15 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
          </div>
          {visibleQuestions.map(q=>q.options?
           <div key={q.id} className={crlForm.question}>
-           <label>{q(q.label)}{requires(q,answers)?' *':''}</label>
-           <div className={crlForm.choiceGrid} role="group" aria-label={q(q.label)}>
+           <label>{translateQuestion(q.label)}{requires(q,answers)?' *':''}</label>
+           <div className={crlForm.choiceGrid} role="group" aria-label={translateQuestion(q.label)}>
             {q.options.map(option=><button type="button" key={option} aria-pressed={answers[q.id]===option}
               className={answers[q.id]===option?crlForm.selected:''}
-              onClick={()=>updateAnswer(q.id,option)} >{q(option)}</button>)}
+              onClick={()=>updateAnswer(q.id,option)} >{translateQuestion(option)}</button>)}
            </div>
           </div>
           :<div key={q.id} className={crlForm.field}>
-           <label htmlFor={'d3-'+q.id}>{q(q.label)}{requires(q,answers)?' *':''}</label>
+           <label htmlFor={'d3-'+q.id}>{translateQuestion(q.label)}{requires(q,answers)?' *':''}</label>
            {q.kind==='text'&&['R05a','R09a','R16','R21','F30'].includes(q.id)?
              <textarea id={'d3-'+q.id} rows={3} value={answers[q.id]||''} onChange={e=>updateAnswer(q.id,e.target.value)}/>:
              <input id={'d3-'+q.id} type={q.kind==='number'?'number':q.kind==='date'?'datetime-local':'text'}
@@ -425,7 +425,7 @@ function D3FieldWizard({
  notice:string
  disabled:boolean
 }) {
- const {tr,q}=useD3Translation()
+ const {tr,q:translateQuestion}=useD3Translation()
  const [step,setStep]=useState(0)
  const [stepError,setStepError]=useState('')
  const activeQuestions=fieldQuestions.filter(q=>q.id!=='F05'&&q.id!=='F06'&&visible(q,customer.field))
@@ -488,11 +488,11 @@ function D3FieldWizard({
    {question&&<div className="space-y-4" key={question.id}>
     <div>
      <p className="text-xs font-bold text-primary">{question.id}</p>
-     <h2 className="mt-1 text-lg font-bold leading-snug">{q(question.label)}{requires(question,customer.field)&&<span className="ml-1 text-error">*</span>}</h2>
+     <h2 className="mt-1 text-lg font-bold leading-snug">{translateQuestion(question.label)}{requires(question,customer.field)&&<span className="ml-1 text-error">*</span>}</h2>
      <p className="mt-1 text-xs text-base-content/60">Pilih jawaban atau isi hasil pemeriksaan sebelum lanjut.</p>
     </div>
     {question.options?
-     <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={q(question.label)}>
+     <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={translateQuestion(question.label)}>
       {question.options.map(option=><button key={option} type="button" disabled={disabled} aria-pressed={customer.field[question.id]===option}
        onClick={()=>recordAnswer(question.id,option,true)}
        className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition '+(customer.field[question.id]===option?'border-primary bg-primary/10 text-primary':'border-base-300 bg-base-100 hover:border-primary/50 hover:bg-primary/5')}>
