@@ -21,8 +21,8 @@ export default async function AdHocProjectPicker() {
   if (agent.role !== 'agent' && agent.role !== 'superadmin') redirect('/workspace')
 
   const projectUrl = agent.role === 'superadmin'
-    ? '/d3/superadmin/customers'
-    : '/d3/agent/customers'
+    ? '/d3/superadmin'
+    : '/d3/agent'
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#f7f2ff] px-4 py-5 text-slate-900 sm:px-6 sm:py-7">
