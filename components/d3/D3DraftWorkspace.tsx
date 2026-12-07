@@ -78,7 +78,8 @@ function getCircleFromRegion(region: string): 'JAYA' | 'JAVA' | 'SUMATRA' | null
 const withCircle = (c: Case): Case => {
   const legacy=c as Case & {remoteOwner?:string;fieldOwner?:string}
   const {remoteOwner: _remoteOwner,fieldOwner: _fieldOwner,...data}=legacy
-  return {...data,assignedAgent:legacy.assignedAgent||legacy.remoteOwner||legacy.fieldOwner||'Unassigned',circle:getCircleFromRegion(c.region)}
+  const owner=legacy.assignedAgent||legacy.remoteOwner||legacy.fieldOwner||'Unassigned'
+  return {...data,assignedAgent:owner,issues:(data.issues||[]).map(issue=>({...issue,owner})),circle:getCircleFromRegion(c.region)}
 }
 const evidenceLabels = ['ONT / Modem','Fiber routing','PON / LOS','Speed test','Wi-Fi coverage','Installation overview']
 const initialCases: Case[] = [
