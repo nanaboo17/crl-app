@@ -21,6 +21,15 @@ const samples:Case[]=[
 ]
 function due(value:string) {const d=new Date(value+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+3);return d.toISOString().slice(0,10)}
 function status(c:Case){return c.issues.some(i=>i.status!=='Verified')?'Issue Resolution Required':c.remoteCompleted&&c.fieldCompleted?'Verified':c.remoteCompleted||c.fieldCompleted?'In Progress':'Pending'}
+
+function hasSavedStageRecord(c:Case, view:'customers'|'remote'|'field'|'issues') {
+ // Stage pages are record histories, not queues of all installation customers.
+ // A few staging sessions contain saved completion flags without corresponding audit history.
+ if (view==='remote') return c.remoteCompleted || c.history.some(entry=>/remote submitted|remote contact attempt/i.test(entry))
+ if (view==='field') return c.fieldCompleted || c.history.some(entry=>/field submitted|field verification could not proceed/i.test(entry))
+ return true
+}
+
 export default function D3Customers({role,view='customers'}:{role:'agent'|'superadmin';view?:'customers'|'remote'|'field'|'issues'}) {
  const params=useSearchParams()
  const selectedId=params.get('case')
@@ -37,8 +46,9 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
  useEffect(()=>{try{const stored=sessionStorage.getItem(KEY);if(stored){const result=JSON.parse(stored) as Case[];if(Array.isArray(result)&&result.length>=3)setCases(result)}}catch{}setReady(true)},[])
  useEffect(()=>{if(ready)sessionStorage.setItem(KEY,JSON.stringify(cases))},[cases,ready])
  const root='/d3/'+role
- const regionOptions=Array.from(new Set(cases.map(c=>c.region))).sort()
- const owners=Array.from(new Set(cases.flatMap(c=>[c.remoteOwner,c.fieldOwner]).filter(Boolean))).sort()
+ const stageRecords=cases.filter(c=>hasSavedStageRecord(c,view))
+ const regionOptions=Array.from(new Set(stageRecords.map(c=>c.region))).sort()
+ const owners=Array.from(new Set(stageRecords.flatMap(c=>[c.remoteOwner,c.fieldOwner]).filter(Boolean))).sort()
  const workflowStatus=(c:Case)=>{
   if(view==='remote')return c.remoteCompleted?'Completed':'Pending'
   if(view==='field')return !c.remoteCompleted?'Locked':c.fieldCompleted?'Completed':'Pending'
@@ -46,8 +56,8 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
   return status(c)
  }
  const statusOptions=view==='remote'?['Pending','Completed']:view==='field'?['Locked','Pending','Completed']:view==='issues'?['Open','Resolved','No Issues']:['Pending','In Progress','Verified','Issue Resolution Required']
- const counts=Object.fromEntries(statusOptions.map(value=>[value,cases.filter(c=>workflowStatus(c)===value).length]))
- const visible=cases.filter(c=>{
+ const counts=Object.fromEntries(statusOptions.map(value=>[value,stageRecords.filter(c=>workflowStatus(c)===value).length]))
+ const visible=stageRecords.filter(c=>{
   const text=(c.customer+' '+c.account+' '+c.id+' '+c.site+' '+c.region+' '+(c.circle||'')+' '+c.remoteOwner+' '+c.fieldOwner).toLowerCase()
   return text.includes(search.trim().toLowerCase())
    &&(regionFilter==='all'||c.region===regionFilter)
@@ -81,7 +91,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
   <header className="mb-2 space-y-1">
    <p className="text-xs font-bold uppercase tracking-widest text-primary">D+3 Installation QA · Staging</p>
    <h1 className="text-2xl font-bold text-base-content">{sectionTitle}</h1>
-   <p className="text-sm text-base-content/60">Select a customer to view details and continue the workflow.</p>
+   <p className="text-sm text-base-content/60">{view==='remote'||view==='field'?'Only saved records appear here. Start a new survey or verification from Installation Customers.':'Select a customer to view details and continue the workflow.'}</p>
   </header>
   <section className="space-y-3 rounded-2xl border border-primary/15 bg-base-100/95 p-3 shadow-sm sm:p-4">
    <h2 className="flex items-center gap-2 text-base font-bold text-primary"><Filter size={19}/> Filter Customers</h2>
@@ -92,12 +102,12 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
     <button type="submit" className="dui-btn dui-btn-primary h-12 rounded-2xl px-6">Apply</button>
    </form>
    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by customer status">
-    {[{value:'all',label:'All',count:cases.length},...statusOptions.map(value=>({value,label:value,count:counts[value]||0}))].map(tab=><button key={tab.value} type="button" aria-pressed={statusFilter===tab.value} onClick={()=>{setStatusFilter(tab.value);setExpanded(null)}} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition-colors ${statusFilter===tab.value?'border-primary bg-primary text-primary-content':'border-primary/15 bg-base-100 text-base-content hover:bg-primary/5'}`}>
+    {[{value:'all',label:'All',count:stageRecords.length},...statusOptions.map(value=>({value,label:value,count:counts[value]||0}))].map(tab=><button key={tab.value} type="button" aria-pressed={statusFilter===tab.value} onClick={()=>{setStatusFilter(tab.value);setExpanded(null)}} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition-colors ${statusFilter===tab.value?'border-primary bg-primary text-primary-content':'border-primary/15 bg-base-100 text-base-content hover:bg-primary/5'}`}>
      {tab.label}<span className={`rounded-full px-2 py-1 text-xs ${statusFilter===tab.value?'bg-base-100/20 text-primary-content':'bg-primary/10 text-primary'}`}>{tab.count.toLocaleString('id-ID')}</span>
     </button>)}
    </div>
    <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
-    <div><h2 className="text-lg font-semibold text-primary">Customer List</h2><p className="mt-0.5 text-xs text-base-content/60">Each installation case appears once. Click the customer card to see more details.</p></div>
+    <div><h2 className="text-lg font-semibold text-primary">Customer List</h2><p className="mt-0.5 text-xs text-base-content/60">{view==='remote'||view==='field'?'Only customers with a saved '+(view==='remote'?'Remote Survey':'Field Verification')+' record are listed.':'Each installation case appears once. Click the customer card to see more details.'}</p></div>
     <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{visible.length.toLocaleString('id-ID')} customers</span>
    </div>
    <div className="space-y-2">
@@ -136,7 +146,7 @@ export default function D3Customers({role,view='customers'}:{role:'agent'|'super
      </div>}
     </article>
    })}
-   {!visible.length&&<div className="rounded-2xl border border-dashed border-base-300 py-12 text-center text-sm text-base-content/60">No customers match the selected filters.</div>}
+   {!visible.length&&<div className="rounded-2xl border border-dashed border-base-300 py-12 text-center text-sm text-base-content/60">{stageRecords.length===0?'No saved records yet. Complete the '+(view==='remote'?'Remote Survey':view==='field'?'Field Verification':'customer workflow')+' from Installation Customers first.':'No records match the selected filters.'}</div>}
    </div>
   </section>
  </main>
