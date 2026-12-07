@@ -64,7 +64,7 @@ export default function AuthRoutePage() {
         return
       }
 
-      router.replace(rolePath(data.role))
+      router.replace('/workspace')
     }
 
     run()
