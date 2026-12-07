@@ -18,7 +18,7 @@ export default async function WorkspacePicker() {
   const adHocUrl = ['agent','superadmin'].includes(agent.role) ? '/adhoc' : null
   if (!adHocUrl) redirect(recoveryUrl)
 
-  return <main className="relative min-h-screen overflow-hidden bg-[#f3edff] px-4 py-6 text-slate-900 sm:py-8">
+  return <main className="workspace-ui relative min-h-screen overflow-hidden bg-[#f3edff] px-4 py-6 text-slate-900 sm:py-8">
     <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-fuchsia-300/40 blur-3xl" />
     <div aria-hidden="true" className="pointer-events-none absolute -right-20 top-16 h-96 w-96 rounded-full bg-sky-300/45 blur-3xl" />
     <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-amber-200/40 blur-3xl" />
