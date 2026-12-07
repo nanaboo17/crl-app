@@ -98,6 +98,13 @@ export default function D3PhotoCapture({ label, customerId, gps, disabled = fals
     streamRef.current?.getTracks().forEach(track => track.stop())
   }, [])
 
+  useEffect(() => {
+    if (!open || shot || busy || !streamRef.current || !videoRef.current) return
+    const video = videoRef.current
+    video.srcObject = streamRef.current
+    video.play().catch(() => setError('Camera preview could not start. Retry or upload a photo.'))
+  }, [open, shot, busy])
+
   async function preparePhoto(file: File, capturedAt: Date) {
     setBusy(true)
     setError('')
@@ -128,12 +135,6 @@ export default function D3PhotoCapture({ label, customerId, gps, disabled = fals
         stream = await navigator.mediaDevices.getUserMedia({audio:false, video:true})
       }
       streamRef.current = stream
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream
-          videoRef.current.play().catch(() => setError('Camera preview could not start. Retry or upload a photo.'))
-        }
-      })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to open camera.')
     } finally {
