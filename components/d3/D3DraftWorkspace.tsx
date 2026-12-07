@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { ArrowLeftRight, CheckCircle2, ClipboardCheck, FileImage, Phone, Save, ShieldAlert, Wrench } from 'lucide-react'
 
 type Stage = 'remote' | 'field'
@@ -111,6 +112,14 @@ function autoIssues(c:Case,stage:Stage) {
  return result
 }
 export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
+ const sections = useSearchParams()
+ const section = sections.get('section')
+ useEffect(()=>{
+   if(section==='remote'||section==='field')setStage(section)
+   if(section==='issues'||section==='assignments') {
+     requestAnimationFrame(()=>document.getElementById(section==='issues'?'d3-issues':'d3-assignments')?.scrollIntoView({behavior:'smooth',block:'start'}))
+   }
+ },[section])
  const [cases,setCases]=useState<Case[]>(initialCases.map(withCircle))
  const [selected,setSelected]=useState('D3-DEMO-001')
  const [stage,setStage]=useState<Stage>('remote')
@@ -196,8 +205,8 @@ export default function D3DraftWorkspace({role}:{role:'agent'|'superadmin'}) {
      <div className="flex flex-wrap gap-2"><button type="button" className="dui-btn dui-btn-primary" onClick={submitStage} disabled={role==='superadmin'}><CheckCircle2 size={16}/> Submit {stage==='remote'?'Remote':'Field'} Stage</button><span className="flex items-center gap-2 text-xs text-base-content/60"><Save size={15}/> Draft answers stored in browser session</span></div>
     </div>
     <div className="grid gap-4 xl:grid-cols-2">
-     <section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><Wrench size={17}/> Issue & escalation</h3><div className="space-y-2">{current.issues.length===0?<p className="text-sm text-base-content/60">No issues recorded.</p>:current.issues.map(i=><div key={i.id} className="rounded-xl border border-base-300 p-3 text-sm"><p className="font-bold">{i.priority} · {i.description}</p><p className="text-xs text-base-content/60">Owner: {i.owner}</p><select className="dui-select dui-select-bordered mt-2 w-full" value={i.status} onChange={e=>updateIssue(i.id,e.target.value)}>{['Open','Assigned','In Progress','Resolved','Verified'].map(s=><option key={s}>{s}</option>)}</select></div>)}</div><div className="mt-3 space-y-2"><input className="dui-input dui-input-bordered w-full" placeholder="New issue description" value={issueText} onChange={e=>setIssueText(e.target.value)}/><div className="flex gap-2"><select className="dui-select dui-select-bordered" value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}>{['P1','P2','P3','P4'].map(p=><option key={p}>{p}</option>)}</select><button type="button" className="dui-btn dui-btn-outline" onClick={addIssue}>Add issue</button></div></div></section>
-     <section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><ArrowLeftRight size={17}/> Flexible reassignment</h3><p className="mb-3 text-xs text-base-content/60">Case belongs to circle {current.circle||'UNMAPPED'} (region: {current.region}). Reassignment stays in this circle. The prototype does not verify real agent membership.</p><input className="dui-input dui-input-bordered mb-2 w-full" placeholder="New agent name / email" value={newOwner} onChange={e=>setNewOwner(e.target.value)}/><textarea className="dui-textarea dui-textarea-bordered mb-2 w-full" placeholder="Reason for reassignment" value={reassignReason} onChange={e=>setReassignReason(e.target.value)}/><button type="button" className="dui-btn dui-btn-outline" disabled={role!=='superadmin'} onClick={reassign}>Reassign {stage} owner</button>{role==='agent'&&<p className="mt-2 text-xs text-base-content/60">Only Superadmin can commit reassignment. Agent may request via supervisor.</p>}</section>
+     <section id="d3-issues" className="scroll-mt-24 rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><Wrench size={17}/> Issue & escalation</h3><div className="space-y-2">{current.issues.length===0?<p className="text-sm text-base-content/60">No issues recorded.</p>:current.issues.map(i=><div key={i.id} className="rounded-xl border border-base-300 p-3 text-sm"><p className="font-bold">{i.priority} · {i.description}</p><p className="text-xs text-base-content/60">Owner: {i.owner}</p><select className="dui-select dui-select-bordered mt-2 w-full" value={i.status} onChange={e=>updateIssue(i.id,e.target.value)}>{['Open','Assigned','In Progress','Resolved','Verified'].map(s=><option key={s}>{s}</option>)}</select></div>)}</div><div className="mt-3 space-y-2"><input className="dui-input dui-input-bordered w-full" placeholder="New issue description" value={issueText} onChange={e=>setIssueText(e.target.value)}/><div className="flex gap-2"><select className="dui-select dui-select-bordered" value={issuePriority} onChange={e=>setIssuePriority(e.target.value)}>{['P1','P2','P3','P4'].map(p=><option key={p}>{p}</option>)}</select><button type="button" className="dui-btn dui-btn-outline" onClick={addIssue}>Add issue</button></div></div></section>
+     <section id="d3-assignments" className="scroll-mt-24 rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="mb-3 flex items-center gap-2 font-black"><ArrowLeftRight size={17}/> Flexible reassignment</h3><p className="mb-3 text-xs text-base-content/60">Case belongs to circle {current.circle||'UNMAPPED'} (region: {current.region}). Reassignment stays in this circle. The prototype does not verify real agent membership.</p><input className="dui-input dui-input-bordered mb-2 w-full" placeholder="New agent name / email" value={newOwner} onChange={e=>setNewOwner(e.target.value)}/><textarea className="dui-textarea dui-textarea-bordered mb-2 w-full" placeholder="Reason for reassignment" value={reassignReason} onChange={e=>setReassignReason(e.target.value)}/><button type="button" className="dui-btn dui-btn-outline" disabled={role!=='superadmin'} onClick={reassign}>Reassign {stage} owner</button>{role==='agent'&&<p className="mt-2 text-xs text-base-content/60">Only Superadmin can commit reassignment. Agent may request via supervisor.</p>}</section>
     </div>
     <section className="rounded-2xl border border-base-300 bg-base-100 p-4"><h3 className="font-black">Audit history (demo)</h3>{current.history.length?<ul className="mt-2 space-y-1 text-xs text-base-content/70">{current.history.slice().reverse().map((v,i)=><li key={i}>{v}</li>)}</ul>:<p className="mt-2 text-sm text-base-content/60">No actions recorded yet.</p>}</section>
    </section>
