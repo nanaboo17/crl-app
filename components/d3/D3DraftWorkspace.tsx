@@ -135,6 +135,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
  const [selected,setSelected]=useState('D3-DEMO-001')
  const [stage,setStage]=useState<Stage>(formStage||'remote')
  const [submitting,setSubmitting]=useState(false)
+ const [fieldSubmission,setFieldSubmission]=useState<{kind:'verified'|'review'|'unsuccessful';reason?:string}|null>(null)
  const [photoPreviews,setPhotoPreviews]=useState<Record<string,string>>({})
  const [search,setSearch]=useState('')
  const [notice,setNotice]=useState('')
@@ -210,7 +211,8 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
     const issueExists=current.issues.some(i=>i.description===description&&i.status!=='Verified')
     const issue:Issue={id:'ISS-'+Date.now()+'-'+accessBlock.id,priority:'P2',description,status:'Open',owner:current.fieldOwner}
     update({fieldCompleted:false,issues:issueExists?current.issues:[...current.issues,issue],history:[...current.history,new Date().toISOString()+' · Field verification could not proceed: '+accessBlock.reason]})
-    setNotice('Hasil tersimpan: pemeriksaan lapangan belum dapat dilakukan. Issue follow-up dicatat.')
+    setNotice('')
+    setFieldSubmission({kind:'unsuccessful',reason:accessBlock.reason})
     return
    }
    if(stage==='field'&&(answers.F01!=='Ya'||answers.F02!=='Ya'||answers.F03!=='Granted')){
@@ -221,7 +223,12 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
    const found=autoIssues(current,stage)
    const failed=stage==='field'&&(['F07','F08','F09','F10','F11','F12','F13','F14','F19','F28','F29'].some(id=>answers[id]==='Fail'||answers[id]==='Needs review'||answers[id]==='Pending threshold review')||answers.F17!=='Online'||answers.F20!=='Connected'||answers.F31!=='Stable')
    update({[stage+'Completed']:stage==='remote'?true:!failed,issues:[...current.issues,...found],history:[...current.history,new Date().toISOString()+' · '+stage+' submitted (staging draft)']})
-   setNotice(found.length?'Saved. '+found.length+' issue(s) created.':'Saved '+stage+' stage.'+(failed?' Technical review required.':''))
+   if(stage==='field'){
+    setNotice('')
+    setFieldSubmission({kind:failed||found.length>0?'review':'verified'})
+   }else{
+    setNotice(found.length?'Saved. '+found.length+' issue(s) created.':'Saved '+stage+' stage.')
+   }
   } finally {setSubmitting(false)}
  }
  function reassign(){
@@ -255,7 +262,25 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
     <h1 className="mt-1 text-lg font-bold">{current.customer}</h1>
     <p className="text-xs text-base-content/60">{current.account} · {current.region} · {current.site}</p>
    </header>
-   <D3FieldWizard
+   {fieldSubmission ? <section className="overflow-hidden rounded-3xl border border-success/20 bg-base-100 shadow-md">
+    <div className="bg-gradient-to-br from-emerald-50 via-white to-violet-50 px-6 py-10 text-center sm:px-10">
+     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><CheckCircle2 size={34}/></div>
+     <p className="mt-4 text-xs font-bold uppercase tracking-[.14em] text-emerald-700">Record saved</p>
+     <h2 className="mt-2 text-2xl font-black text-base-content">{fieldSubmission.kind==='unsuccessful'?'Unsuccessful Inspection Saved':fieldSubmission.kind==='review'?'Field Verification Submitted':'Field Verification Completed'}</h2>
+     <p className="mt-3 text-sm text-base-content/70">{fieldSubmission.kind==='unsuccessful'?'The inspection outcome has been recorded for follow-up. The customer has not been marked Verified.':fieldSubmission.kind==='review'?'Your inspection was submitted and requires technical review or issue resolution. The customer has not been marked Verified.':'The field verification was successfully submitted.'}</p>
+     {fieldSubmission.reason&&<p className="mx-auto mt-4 max-w-lg rounded-xl border border-warning/25 bg-warning/10 p-3 text-sm">{fieldSubmission.reason}</p>}
+     <div className="mx-auto mt-5 max-w-md rounded-xl border border-base-300 bg-base-100 px-4 py-3 text-left text-sm">
+      <p className="font-bold">{current.customer}</p>
+      <p className="mt-1 text-base-content/60">Billing Account: {current.account}</p>
+      <p className="text-base-content/60">Case ID: {current.id}</p>
+     </div>
+     <div className="mx-auto mt-6 flex max-w-md flex-col gap-2 sm:flex-row">
+      <Link href={root+'/field'} className="dui-btn dui-btn-primary flex-1">Back to Field Records</Link>
+      <Link href={root+'/customers?case='+encodeURIComponent(current.id)} className="dui-btn dui-btn-outline flex-1">Customer Details</Link>
+     </div>
+    </div>
+    <p className="border-t border-base-200 px-5 py-3 text-center text-xs text-base-content/60">Saved in this browser session for staging review. Not yet stored in Supabase.</p>
+   </section> : <D3FieldWizard
     key={current.id}
     customer={current}
     onAnswer={updateAnswer}
@@ -266,7 +291,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
     submitting={submitting}
     notice={notice}
     disabled={role==='superadmin'}
-   />
+   />}
   </main>
  )
  return <div className="mx-auto max-w-7xl space-y-5 px-3 py-6 text-base-content sm:px-6">
