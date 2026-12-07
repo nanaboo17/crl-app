@@ -150,9 +150,37 @@ const englishQuestions: Record<string,string> = {
  '1–2 kali':'1–2 times','Selesai':'Resolved','Belum':'Unresolved','Bersedia':'Available',
  'Reschedule':'Reschedule','Menolak':'Declined',
 }
+const indonesianQuestions: Record<string,string> = {
+ 'GPS coordinates (latitude, longitude, accuracy)':'Koordinat GPS (lintang, bujur, akurasi)',
+ 'Visit time':'Waktu kunjungan',
+ 'ONT manufacturer/model':'Merek dan model ONT',
+ 'PON connection':'Koneksi PON',
+ 'Optical RX (dBm)':'Daya optik RX (dBm)',
+ 'Optical result':'Hasil pemeriksaan optik',
+ 'WAN/internet status':'Status WAN/internet',
+ 'Subscribed speed (Mbps)':'Kecepatan paket (Mbps)',
+ 'Download (Mbps)':'Kecepatan unduh (Mbps)',
+ 'Upload (Mbps)':'Kecepatan unggah (Mbps)',
+ 'Ping (ms)':'Ping (ms)',
+ 'Test connection':'Jenis koneksi pengujian',
+ 'Test device and Wi-Fi band':'Perangkat uji dan pita Wi-Fi',
+ 'Test server/reference':'Server/referensi pengujian',
+ 'Throughput result':'Hasil throughput',
+ 'Weak-signal area':'Area dengan sinyal lemah',
+ 'Connection stability':'Stabilitas koneksi',
+ 'Match':'Sesuai','Mismatch':'Tidak sesuai','Granted':'Diizinkan','Declined':'Ditolak',
+ 'Pass':'Lulus','Fail':'Gagal','Unable to inspect':'Tidak dapat diperiksa',
+ 'Online':'Online','Offline':'Offline','Unstable':'Tidak stabil','Stable':'Stabil',
+ 'Connected':'Terhubung','Not connected':'Tidak terhubung',
+ 'Pending threshold review':'Menunggu peninjauan ambang batas',
+ 'Pass (approved threshold)':'Lulus (ambang batas disetujui)',
+ 'Needs review':'Perlu tinjauan',
+ 'Confirmed':'Dikonfirmasi','Disagrees':'Tidak setuju',
+ 'Ethernet':'Ethernet','Wi-Fi 5 GHz':'Wi-Fi 5 GHz','Wi-Fi 2.4 GHz':'Wi-Fi 2,4 GHz',
+}
 export function useD3Translation() {
  const {locale}=useI18n()
  const tr=(english:string)=>locale==='id'?(id[english]||english):english
- const q=(source:string)=>locale==='en'?(englishQuestions[source]||source):source
+ const q=(source:string)=>locale==='en'?(englishQuestions[source]||source):(indonesianQuestions[source]||source)
  return {tr,q,locale}
 }
