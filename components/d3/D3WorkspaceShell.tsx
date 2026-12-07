@@ -28,6 +28,6 @@ export default function D3WorkspaceShell({
     <div className="border-b border-warning/30 bg-warning/10 px-4 py-2 text-center text-xs font-semibold text-base-content">
       D+3 STAGING PROTOTYPE · Sample cases only · No production customer records
     </div>
-    {children}
+    <div className="d3-ui">{children}</div>
   </SuperadminShell>
 }
