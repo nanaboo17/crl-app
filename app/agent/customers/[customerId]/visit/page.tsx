@@ -182,7 +182,23 @@ export default function VisitPage() {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle()
-      if (!preVisit || !['Ready for Visit', 'Direct Visit'].includes(preVisit.previsit_status)) {
+      // Repeat field visits for currently eligible Re-engagement cases are allowed
+      // without forcing a new pre-visit. Ordinary first visits retain the original gate.
+      const requestedReengagement = new URLSearchParams(window.location.search).get('reengagement') === '1'
+      const { count: previousVisitsCount, error: previousVisitError } = requestedReengagement
+        ? await supabase.from('visits').select('visit_id', { count: 'exact', head: true }).eq('crl_id', customerData.crl_id)
+        : { count: 0, error: null }
+      if (previousVisitError) {
+        setError(previousVisitError.message)
+        setLoading(false)
+        return
+      }
+      const canRepeatReengagementVisit = requestedReengagement
+        && customerData.is_reengagement === true
+        && customerData.actionable === true
+        && String(customerData.payment_status || '').toLowerCase() !== 'paid'
+        && (previousVisitsCount || 0) > 0
+      if (!canRepeatReengagementVisit && (!preVisit || !['Ready for Visit', 'Direct Visit'].includes(preVisit.previsit_status))) {
         setError(t('agent.visit.preVisitRequired'))
         setLoading(false)
         return
