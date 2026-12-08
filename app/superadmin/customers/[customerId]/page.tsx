@@ -6,6 +6,7 @@ import { Building2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase-browser'
 import { useI18n } from '@/components/providers/i18n-provider'
 import SuperadminPageHeader from '@/components/superadmin/SuperadminPageHeader'
+import UpfrontDiscount30Card from '@/components/UpfrontDiscount30'
 import styles from './page.module.css'
 
 function statusKey(value: string | null | undefined): string | null {
@@ -144,6 +145,8 @@ export default function AssignCustomerPage() {
       <section className={styles.summaryGrid}>
         {summary.map(([label, value]) => <article key={String(label)} className={styles.summaryCard}><span>{label}</span><strong>{String(value)}</strong></article>)}
       </section>
+
+      <UpfrontDiscount30Card customer={customer} locale={locale}/>
 
       <div className={styles.contentGrid}>
         {sections.map((section) => (
