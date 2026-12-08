@@ -148,12 +148,13 @@ export default async function ManageCustomersPage({ searchParams }: { searchPara
   const upfrontByAccount = new Map<string, number>()
   if (pageAccountIds.length) {
     const {data: campaignRows} = await supabase.from('customers')
-      .select('customer_id,upfront_after_discount_amount')
+      .select('customer_id,invoice_amount')
       .in('customer_id',pageAccountIds)
       .eq('is_upfront_discount_30',true)
     for (const row of campaignRows ?? []) {
-      if (row.customer_id && row.upfront_after_discount_amount != null) {
-        upfrontByAccount.set(row.customer_id,Number(row.upfront_after_discount_amount))
+      if (row.customer_id && row.invoice_amount != null) {
+        const invoice = Number(row.invoice_amount)
+        if (Number.isFinite(invoice)) upfrontByAccount.set(row.customer_id,invoice-Math.round(invoice*30)/100)
       }
     }
   }
