@@ -617,7 +617,7 @@ function CustomerSection({
         <div className="rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-10 text-center">
           <p className="font-semibold text-base-content">{t('agent.customers.emptyTitle')}</p>
           <p className="mt-1 text-sm text-base-content/60">
-            {reengagement ? 'No customers meet the D+15 suspension and previous-visit requirements.' : visited ? t('agent.customers.emptyVisited') : t('agent.customers.emptyPending')}
+            {reengagement ? tx('No currently eligible Re-engagement cases are assigned to you.','Tidak ada kasus Re-engagement aktif yang ditugaskan kepada Anda.') : visited ? t('agent.customers.emptyVisited') : t('agent.customers.emptyPending')}
           </p>
         </div>
       )}
