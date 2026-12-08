@@ -41,55 +41,6 @@ type CustomerRow = {
   is_reengagement: boolean | null
 }
 
-type ActivityRow = {
-  crl_id: string | null
-  customer_id: string | null
-  activity_date: string | null
-}
-
-// Date-only comparisons use the Jakarta business day, not the viewer's local timezone.
-function jakartaDate(value = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(value)
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? ''
-  return `${part('year')}-${part('month')}-${part('day')}`
-}
-
-function activityDay(value: string | null): string | null {
-  if (!value) return null
-  // Postgres date-only strings are already calendar dates.
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
-  const parsed = new Date(value)
-  return Number.isNaN(parsed.getTime()) ? null : jakartaDate(parsed)
-}
-
-function activityDates(rows: ActivityRow[]): Map<string, string> {
-  const dates = new Map<string, string>()
-  for (const row of rows) {
-    const key = row.crl_id || (row.customer_id ? `customer:${row.customer_id}` : '')
-    const day = activityDay(row.activity_date)
-    if (!key || !day) continue
-    if (!dates.has(key) || day < dates.get(key)!) dates.set(key, day)
-  }
-  return dates
-}
-
-function reengagementEntry(customer: CustomerRow, firstVisits: Map<string, string>, today: string): string | null {
-  const suspension = customer.suspension_date?.slice(0, 10)
-  if (!suspension || paymentBadge(customer.payment_status).state === 'paid') return null
-  // Re-Engagement begins 15 calendar days after the actual suspension date (WIB).
-  const suspensionDate = new Date(`${suspension}T00:00:00.000Z`)
-  if (Number.isNaN(suspensionDate.getTime())) return null
-  suspensionDate.setUTCDate(suspensionDate.getUTCDate() + 15)
-  const eligibleFrom = suspensionDate.toISOString().slice(0, 10)
-  // A genuine field visit in this CRL case is mandatory; Pre-Visit alone does not qualify.
-  const firstVisit = firstVisits.get(customer.crl_id)
-  if (!firstVisit) return null
-  const entry = firstVisit > eligibleFrom ? firstVisit : eligibleFrom
-  return entry <= today ? entry : null
-}
-
 type AgentRow = {
   agent_name: string
   role: AppRole
@@ -158,22 +109,10 @@ export default function AgentCustomersPage() {
   const [reengagementPage, setReengagementPage] = useState(1)
   const [activeTab, setActiveTab] = useState<'customers' | 'previsited' | 'visited' | 'reengagement'>('customers')
   const selectedInitialTab = useRef(false)
-  const [todayWib, setTodayWib] = useState(() => jakartaDate())
-  const [visitDates, setVisitDates] = useState<Map<string, string>>(new Map())
   const [preVisitedKeys, setPreVisitedKeys] = useState<Set<string>>(new Set())
   const [visitedKeys, setVisitedKeys] = useState<Set<string>>(new Set())
 
   const [reloadKey, setReloadKey] = useState(0)
-
-  useEffect(() => {
-    const refreshDate = () => setTodayWib(jakartaDate())
-    const interval = window.setInterval(refreshDate, 60_000)
-    document.addEventListener('visibilitychange', refreshDate)
-    return () => {
-      window.clearInterval(interval)
-      document.removeEventListener('visibilitychange', refreshDate)
-    }
-  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -252,9 +191,6 @@ export default function AgentCustomersPage() {
         setCustomers(customerData)
         setPreVisitedKeys(keys(preVisits))
         setVisitedKeys(keys(visits))
-        setVisitDates(activityDates(
-          visits.map((row) => ({ crl_id: row.crl_id, customer_id: row.customer_id, activity_date: row.visit_date })),
-        ))
       } catch (cause) {
         if (!cancelled) {
           setError(cause instanceof Error ? cause.message : tx('Unable to load customers.', 'Gagal memuat pelanggan.'))
@@ -318,7 +254,7 @@ export default function AgentCustomersPage() {
   const allPending = filtered.filter((customer) => stageOf(customer) === 'customers')
   const allPreVisited = filtered.filter((customer) => stageOf(customer) === 'previsited')
   const allVisited = filtered.filter((customer) => stageOf(customer) === 'visited')
-  // customers already come from the agent-assigned, actionable=true query.
+  // Customer list is agent-scoped and actionable; the synchronized flag follows the database Re-engagement eligibility view.
   const allReengagement = filtered
     .filter((customer) => customer.is_reengagement === true)
     .sort((a, b) => {
