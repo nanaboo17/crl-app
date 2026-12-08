@@ -4,6 +4,7 @@ import { AlertCircle, ChevronDown, CircleDollarSign, Eye, Filter, Inbox, MapPinn
 import { createClient } from '@/lib/supabase-server'
 import { cacheGetOrSet } from '@/lib/redis-cache'
 import SuperadminPageHeader from '@/components/superadmin/SuperadminPageHeader'
+import { UpfrontDiscount30Badge } from '@/components/UpfrontDiscount30'
 import SuperadminState from '@/components/superadmin/SuperadminState'
 import SuperadminPagination from '@/components/superadmin/SuperadminPagination'
 import { getLocale } from '@/lib/i18n/server'
@@ -141,6 +142,22 @@ export default async function ManageCustomersPage({ searchParams }: { searchPara
   const page = Math.min(requestedPage, totalPages)
   if (payload.filteredTotal > 0 && requestedPage !== page) redirect(buildCustomersHref(status, page, region, leadEmail, search))
 
+  // Small live follow-up query so the 30% badge is accurate even when the main
+  // customer-list RPC response is served from Redis.
+  const pageAccountIds = payload.customers.map(group => group.customer_id).filter(Boolean)
+  const upfrontByAccount = new Map<string, number>()
+  if (pageAccountIds.length) {
+    const {data: campaignRows} = await supabase.from('customers')
+      .select('customer_id,upfront_after_discount_amount')
+      .in('customer_id',pageAccountIds)
+      .eq('is_upfront_discount_30',true)
+    for (const row of campaignRows ?? []) {
+      if (row.customer_id && row.upfront_after_discount_amount != null) {
+        upfrontByAccount.set(row.customer_id,Number(row.upfront_after_discount_amount))
+      }
+    }
+  }
+
   const summaries = [
     { label: tx('Unique Customers', 'Pelanggan Unik'), value: payload.totalAll, icon: UsersRound, tone: 'purple' },
     { label: tx('Assigned', 'Sudah Ditugaskan'), value: payload.assigned, icon: UserCheck, tone: 'green' },
@@ -232,6 +249,10 @@ export default async function ManageCustomersPage({ searchParams }: { searchPara
                   <span className={`${styles.avatar} ${styles[`avatar${index % 4}`]}`}>{(customer.customer_name || 'C').slice(0, 1).toUpperCase()}</span>
                   <div>
                     <div className={styles.customerName}>{customer.customer_name || '—'}</div>
+                    {upfrontByAccount.has(group.customer_id) && <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <UpfrontDiscount30Badge locale={locale}/>
+                      <span className="text-xs font-semibold text-success">{tx('After discount','Setelah diskon')}: Rp{upfrontByAccount.get(group.customer_id)?.toLocaleString('id-ID',{maximumFractionDigits:2})}</span>
+                    </div>}
                     <div className={styles.customerId}>{group.customer_id}</div>
                   </div>
                 </div>
