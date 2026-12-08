@@ -11,13 +11,14 @@ function CanonicalPreVisitForm() {
   const searchParams = useSearchParams()
   const customerId = decodeURIComponent(params.customerId as string)
   const queryCustomer = searchParams.get('customer')
+  const isReengagement = searchParams.get('reengagement') === '1'
 
   useEffect(() => {
     if (queryCustomer === customerId) return
     router.replace(
-      `/agent/customers/${encodeURIComponent(customerId)}/pre-visit?customer=${encodeURIComponent(customerId)}`
+      `/agent/customers/${encodeURIComponent(customerId)}/pre-visit?customer=${encodeURIComponent(customerId)}${isReengagement ? '&reengagement=1' : ''}`
     )
-  }, [customerId, queryCustomer, router])
+  }, [customerId, queryCustomer, isReengagement, router])
 
   if (queryCustomer !== customerId) return null
   return <PreVisitForm />
