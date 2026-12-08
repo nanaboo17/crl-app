@@ -38,6 +38,7 @@ type CustomerRow = {
   days_left_to_churn: number | null
   customer_status: string | null
   visit_status: string | null
+  is_reengagement: boolean | null
 }
 
 type ActivityRow = {
@@ -225,7 +226,7 @@ export default function AgentCustomersPage() {
         const [customerData, preVisits, visits] = await Promise.all([
           fetchBatches<CustomerRow>((from, to) =>
             supabase.from('customers')
-              .select('crl_id, customer_id, customer_name, priority_rank, phone_number, service_address, city, district, sub_district, invoice_amount, payment_status, estimated_churn_date, suspension_date, days_left_to_churn, customer_status, visit_status')
+              .select('crl_id, customer_id, customer_name, priority_rank, phone_number, service_address, city, district, sub_district, invoice_amount, payment_status, estimated_churn_date, suspension_date, days_left_to_churn, customer_status, visit_status, is_reengagement')
               .eq('agent_email', email)
               .eq('actionable', true)
               .order('crl_id', { ascending: true })
@@ -319,7 +320,7 @@ export default function AgentCustomersPage() {
   const allVisited = filtered.filter((customer) => stageOf(customer) === 'visited')
   // customers already come from the agent-assigned, actionable=true query.
   const allReengagement = filtered
-    .filter((customer) => reengagementEntry(customer, visitDates, todayWib) !== null)
+    .filter((customer) => customer.is_reengagement === true && reengagementEntry(customer, visitDates, todayWib) !== null)
     .sort((a, b) => {
       // Churn urgency is the default sorting for recovery, regardless of existing tab sort.
       if (sort === 'name') return (a.customer_name ?? '').localeCompare(b.customer_name ?? '')
