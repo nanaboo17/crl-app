@@ -139,6 +139,7 @@ export default function PreVisitForm() {
   const router = useRouter()
   const sp = useSearchParams()
   const customerId = sp.get('customer') || ''
+  const isReengagement = sp.get('reengagement') === '1'
   const { locale } = useI18n()
   const tx = (en: string, id: string) => (locale === 'id' ? id : en)
 
@@ -187,12 +188,13 @@ export default function PreVisitForm() {
       } else if (previousData) {
         const previous = previousData as PreviousPreVisit
         setPreviousPreVisitId(previous.previsit_id)
-        setForm(previousToForm(previous))
+        // A re-engagement is a fresh contact attempt, not an edit of a prior pre-visit.
+        if (!isReengagement) setForm(previousToForm(previous))
       }
 
       setLoading(false)
     })()
-  }, [customerId])
+  }, [customerId, isReengagement])
 
   const outcome = useMemo(() => {
     if (form.phone_contacted === null) return { status: 'Pending', reason: null, direct: false }
@@ -340,7 +342,7 @@ export default function PreVisitForm() {
 
   return (
     <main className="container">
-      <PageTop title={previousPreVisitId ? tx('Continue Pre-Visit', 'Lanjutkan Pra-Kunjungan') : tx('New Pre-Visit', 'Pra-Kunjungan Baru')} back />
+      <PageTop title={isReengagement ? tx('New Re-engagement Pre-Visit','Pra-Kunjungan Re-engagement Baru') : previousPreVisitId ? tx('Continue Pre-Visit', 'Lanjutkan Pra-Kunjungan') : tx('New Pre-Visit', 'Pra-Kunjungan Baru')} back />
 
       {error && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="previsit-warning-title" onClick={() => setError('')}>
@@ -364,7 +366,8 @@ export default function PreVisitForm() {
           <strong>{customer?.customer_name || '—'}</strong>
           <small>{customer?.customer_id}</small>
           <small>{customer?.phone_number || tx('No phone number', 'Nomor telepon tidak tersedia')}</small>
-          {previousPreVisitId && <small>{tx('Copied from previous Pre-Visit', 'Data disalin dari Pra-Kunjungan sebelumnya')}: {previousPreVisitId}</small>}
+          {isReengagement && <small>{tx('New re-engagement contact attempt — previous records are preserved.', 'Percobaan kontak re-engagement baru — catatan sebelumnya tetap tersimpan.')}</small>}
+          {previousPreVisitId && !isReengagement && <small>{tx('Copied from previous Pre-Visit', 'Data disalin dari Pra-Kunjungan sebelumnya')}: {previousPreVisitId}</small>}
         </section>
 
         <section className={styles.stepCard}>
