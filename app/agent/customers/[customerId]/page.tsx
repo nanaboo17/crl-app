@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { BadgeCheck, BellRing, Building2, CheckCircle2, ClipboardList, ExternalLink, MapPin, Sparkles, Store, UserRound } from 'lucide-react'
 import { createClient } from '@/lib/supabase-server'
 import SuperadminPageHeader from '@/components/superadmin/SuperadminPageHeader'
+import UpfrontDiscount30Card from '@/components/UpfrontDiscount30'
 import { getLocale } from '@/lib/i18n/server'
 import { translate } from '@/lib/i18n'
 import { allMessages } from '@/lib/i18n/messages'
@@ -89,6 +90,7 @@ export default async function AgentCustomerDetailPage({ params }: { params: Prom
     <div className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:p-6 lg:p-8">
       <SuperadminPageHeader breadcrumbs={[{ label: t('agent.customer.breadcrumbAgent'), href: '/agent', icon: UserRound }, { label: t('agent.customer.breadcrumbCustomers'), href: '/agent/customers', icon: Building2 }, { label: customer.customer_name }]} title={customer.customer_name} description={`${customer.customer_id} · ${area}`} />
       <section aria-label={t('agent.customer.summaryAria')} className="dui-stats dui-stats-vertical sm:dui-stats-horizontal w-full overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-sm"><div className="dui-stat"><div className="dui-stat-title">{t('agent.customer.statPriority')}</div><div className={`dui-stat-value ${priority < 3 ? 'text-error' : priority === 3 ? 'text-warning' : ''}`}>{priority ?? '-'}</div></div><div className="dui-stat"><div className="dui-stat-title">{t('agent.customer.statDaysToChurn')}</div><div className={`dui-stat-value ${days !== null && days <= 7 ? 'text-error' : ''}`}>{days ?? '-'}</div></div><div className="dui-stat"><div className="dui-stat-title">{t('agent.customer.statVisitStatus')}</div><div className="dui-stat-value text-2xl">{visit ? <CheckCircle2 className="inline-block h-8 w-8 text-success" /> : <MapPin className="inline-block h-8 w-8 text-primary" />}</div><div className="dui-stat-desc">{visit ? t('agent.customer.visited') : t('agent.customer.notVisited')}</div></div></section>
+      <UpfrontDiscount30Card customer={customer} locale={locale}/>
       {visit ? <div className="dui-alert dui-alert-success"><CheckCircle2 className="h-5 w-5 shrink-0" /><span>{t('agent.customer.visitComplete')}{visit.visit_date ? ` · ${formatWibDateTime(visit.visit_date)}` : ''}{visit.visit_status_kunjungan ? ` · ${visit.visit_status_kunjungan}` : ''}</span></div> : <div className="dui-alert dui-alert-info"><MapPin className="h-5 w-5 shrink-0" /><span>{t('agent.customer.visitTimeDue')}</span></div>}
       {customer.is_reengagement === true && String(customer.payment_status || '').toLowerCase() !== 'paid' && (
         <section aria-label={tx('Re-engagement actions','Aksi Re-engagement')} className="dui-card border border-warning/30 bg-base-100 shadow-sm">
