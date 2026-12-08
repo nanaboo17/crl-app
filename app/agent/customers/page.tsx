@@ -680,8 +680,8 @@ function CustomerCardBody({
           {customer.customer_id} · {area}
         </p>
         {reengagement && <p className="mt-1 text-xs font-medium text-warning">{t('agent.customers.daysUnit', { days: customer.days_left_to_churn ?? 0 })} · {customer.estimated_churn_date?.slice(0, 10) ?? '-'}</p>}
-        {customer.is_upfront_discount_30 && customer.upfront_after_discount_amount != null &&
-          <p className="mt-1 text-xs font-bold text-success">{locale==='id'?'Setelah diskon 30% (incl. PPN)':'After 30% discount (incl. VAT)'}: Rp{Number(customer.upfront_after_discount_amount).toLocaleString('id-ID',{maximumFractionDigits:2})}</p>}
+        {customer.is_upfront_discount_30 && customer.invoice_amount != null &&
+          <p className="mt-1 text-xs font-bold text-success">{locale==='id'?'Estimasi setelah diskon 30%':'Estimated after 30% discount'}: Rp{(Number(customer.invoice_amount) - Math.round(Number(customer.invoice_amount) * 30) / 100).toLocaleString('id-ID',{maximumFractionDigits:2})}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span className="inline-flex items-center gap-1 font-semibold text-base-content">
             <MapPin className="h-3.5 w-3.5 text-base-content/40" aria-hidden="true" />
