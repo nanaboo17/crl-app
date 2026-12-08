@@ -23,7 +23,7 @@ function statusKey(value: string | null | undefined): string | null {
 }
 
 export default function AssignCustomerPage() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const params = useParams()
   const router = useRouter()
   const supabase = createClient()
