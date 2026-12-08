@@ -645,6 +645,8 @@ function CustomerSection({
   visited: boolean
   reengagement?: boolean
 }) {
+  const { locale } = useI18n()
+  const tx = (en: string, id: string) => locale === 'id' ? id : en
   return (
     <section aria-label={title}>
       <div className="mb-3 flex items-center justify-between">
@@ -654,16 +656,25 @@ function CustomerSection({
 
       {count > 0 ? (
         <ul className="dui-list w-full rounded-box border border-base-300 bg-base-100 shadow-sm">
-          {customers.map((customer) => (
-            <li key={customer.crl_id}>
+          {customers.map((customer) => {
+            const customerHref = `/agent/customers/${encodeURIComponent(customer.crl_id)}`
+            return <li key={customer.crl_id} className={reengagement ? 'block border-b border-base-200 last:border-0' : ''}>
               <Link
-                href={`/agent/customers/${encodeURIComponent(customer.crl_id)}`}
+                href={customerHref}
                 className="dui-list-row dui-list-col-grow hover:bg-base-200 transition-colors"
               >
                 <CustomerCardBody t={t} customer={customer} visited={visited} reengagement={reengagement} />
               </Link>
+              {reengagement && <div className="grid grid-cols-2 gap-2 px-4 pb-4 pt-1 sm:flex" aria-label={tx('Re-engagement actions','Aksi Re-engagement')}>
+                <Link href={customerHref+'/pre-visit?reengagement=1'} className="dui-btn dui-btn-sm dui-btn-outline gap-1">
+                  <ClipboardList className="h-4 w-4" />{tx('New Pre-Visit','Pra-Kunjungan Baru')}
+                </Link>
+                <Link href={customerHref+'/visit?reengagement=1'} className="dui-btn dui-btn-sm dui-btn-primary gap-1">
+                  <MapPin className="h-4 w-4" />{tx('New Field Visit','Kunjungan Lapangan Baru')}
+                </Link>
+              </div>}
             </li>
-          ))}
+          })}
         </ul>
       ) : (
         <div className="rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-10 text-center">
