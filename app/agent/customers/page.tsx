@@ -320,7 +320,7 @@ export default function AgentCustomersPage() {
   const allVisited = filtered.filter((customer) => stageOf(customer) === 'visited')
   // customers already come from the agent-assigned, actionable=true query.
   const allReengagement = filtered
-    .filter((customer) => customer.is_reengagement === true && reengagementEntry(customer, visitDates, todayWib) !== null)
+    .filter((customer) => customer.is_reengagement === true)
     .sort((a, b) => {
       // Churn urgency is the default sorting for recovery, regardless of existing tab sort.
       if (sort === 'name') return (a.customer_name ?? '').localeCompare(b.customer_name ?? '')
