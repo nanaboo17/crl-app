@@ -19,6 +19,7 @@ import { createClient } from '@/lib/supabase-browser'
 import SuperadminPageHeader from '@/components/superadmin/SuperadminPageHeader'
 import type { AppRole } from '@/lib/types'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { UpfrontDiscount30Badge } from '@/components/UpfrontDiscount30'
 import styles from './page.module.css'
 
 type CustomerRow = {
@@ -39,6 +40,8 @@ type CustomerRow = {
   customer_status: string | null
   visit_status: string | null
   is_reengagement: boolean | null
+  is_upfront_discount_30: boolean | null
+  upfront_after_discount_amount: number | null
 }
 
 type AgentRow = {
@@ -165,7 +168,7 @@ export default function AgentCustomersPage() {
         const [customerData, preVisits, visits] = await Promise.all([
           fetchBatches<CustomerRow>((from, to) =>
             supabase.from('customers')
-              .select('crl_id, customer_id, customer_name, priority_rank, phone_number, service_address, city, district, sub_district, invoice_amount, payment_status, estimated_churn_date, suspension_date, days_left_to_churn, customer_status, visit_status, is_reengagement')
+              .select('crl_id, customer_id, customer_name, priority_rank, phone_number, service_address, city, district, sub_district, invoice_amount, payment_status, estimated_churn_date, suspension_date, days_left_to_churn, customer_status, visit_status, is_reengagement, is_upfront_discount_30, upfront_after_discount_amount')
               .eq('agent_email', email)
               .eq('actionable', true)
               .order('crl_id', { ascending: true })
@@ -636,6 +639,7 @@ function CustomerCardBody({
   visited: boolean
   reengagement?: boolean
 }) {
+  const {locale} = useI18n()
   const priority = priorityNumber(customer.priority_rank)
   const area =
     customer.sub_district ||
@@ -667,6 +671,7 @@ function CustomerCardBody({
           <span className="dui-badge dui-badge-sm">P{priority ?? '-'}</span>
           <span className="truncate font-bold text-base-content">{customer.customer_name}</span>
           {reengagement && <span className="dui-badge dui-badge-sm dui-badge-warning dui-badge-soft">Re-Engagement</span>}
+          {customer.is_upfront_discount_30 && <UpfrontDiscount30Badge locale={locale} className="dui-badge-sm"/>}
           {(!visited || reengagement) && (
             <span className={`dui-badge dui-badge-sm ${badgeClass(priority)}`}>{color}</span>
           )}
@@ -675,6 +680,8 @@ function CustomerCardBody({
           {customer.customer_id} · {area}
         </p>
         {reengagement && <p className="mt-1 text-xs font-medium text-warning">{t('agent.customers.daysUnit', { days: customer.days_left_to_churn ?? 0 })} · {customer.estimated_churn_date?.slice(0, 10) ?? '-'}</p>}
+        {customer.is_upfront_discount_30 && customer.upfront_after_discount_amount != null &&
+          <p className="mt-1 text-xs font-bold text-success">{locale==='id'?'Setelah diskon 30% (incl. PPN)':'After 30% discount (incl. VAT)'}: Rp{Number(customer.upfront_after_discount_amount).toLocaleString('id-ID',{maximumFractionDigits:2})}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span className="inline-flex items-center gap-1 font-semibold text-base-content">
             <MapPin className="h-3.5 w-3.5 text-base-content/40" aria-hidden="true" />
