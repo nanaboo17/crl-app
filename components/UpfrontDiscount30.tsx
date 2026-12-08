@@ -37,8 +37,12 @@ export default function UpfrontDiscount30Card({
   if (!customer.is_upfront_discount_30) return null
   const id = locale === 'id'
   const invoice = customer.invoice_amount
-  const base = customer.upfront_discount_base_amount
-  const hasInvoice = invoice !== null && invoice !== undefined && Number.isFinite(Number(invoice))
+  const hasInvoice = invoice !== null && invoice !== undefined && invoice !== '' && Number.isFinite(Number(invoice))
+  // Always derive displayed prices from the latest invoice. Stored discount
+  // fields can be null on test records or stale after an invoice sync.
+  const invoiceValue = hasInvoice ? Number(invoice) : null
+  const discountAmount = invoiceValue === null ? null : Math.round((invoiceValue * 30) + Number.EPSILON) / 100
+  const afterDiscountAmount = invoiceValue === null || discountAmount === null ? null : invoiceValue - discountAmount
 
   return <section className="dui-card border border-success/30 bg-base-100 shadow-sm" aria-label={id ? 'Penawaran diskon upfront 30%' : '30% upfront discount offer'}>
     <div className="dui-card-body gap-3">
@@ -59,15 +63,15 @@ export default function UpfrontDiscount30Card({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-base-200 p-3">
           <p className="text-xs text-base-content/65">{id ? 'Invoice saat ini' : 'Current invoice'}</p>
-          <p className="mt-1 text-lg font-bold tabular-nums">{money(base)}</p>
+          <p className="mt-1 text-lg font-bold tabular-nums">{money(invoiceValue)}</p>
         </div>
         <div className="rounded-xl bg-base-200 p-3">
           <p className="text-xs text-base-content/65">{id ? 'Potongan diskon 30%' : '30% discount amount'}</p>
-          <p className="mt-1 text-lg font-bold tabular-nums text-success">−{money(customer.upfront_discount_amount)}</p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-success">−{money(discountAmount)}</p>
         </div>
         <div className="col-span-2 rounded-xl border border-success/25 bg-success/10 p-3 sm:col-span-1">
           <p className="text-xs font-semibold text-base-content/70">{id ? 'Estimasi setelah diskon 30%' : 'Estimated after 30% discount'}</p>
-          <p className="mt-1 text-xl font-black tabular-nums text-success">{money(customer.upfront_after_discount_amount)}</p>
+          <p className="mt-1 text-xl font-black tabular-nums text-success">{money(afterDiscountAmount)}</p>
         </div>
       </div>
 
