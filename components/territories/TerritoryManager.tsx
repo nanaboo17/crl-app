@@ -120,7 +120,7 @@ export default function TerritoryManager() {
         email,
         target: agents.find((a) => a.email === email)?.agent_name || (email || 'Unassigned'),
         count: Number(impacted || 0),
-        month: new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date()),
+        month: 'latest available case month',
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to preview territory assignment')
@@ -363,7 +363,7 @@ export default function TerritoryManager() {
 
                 {assignedAgent && (
                   <p className={styles.agentNote}>
-                    {assignedAgent.agent_name} is the territory owner. Changing this assignment transfers only eligible unvisited cases from the current case month; older case months are preserved.
+                    {assignedAgent.agent_name} is the territory owner. Changing this assignment transfers eligible unvisited cases from the latest available case month in this territory; earlier case months and visited cases are preserved.
                   </p>
                 )}
               </section>
