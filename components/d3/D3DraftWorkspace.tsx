@@ -53,20 +53,11 @@ const fieldQuestions: Question[] = [
   {id:'F15',section:'C · ONT & optical',label:'ONT manufacturer/model',kind:'text'},
   {id:'F16',section:'C · ONT & optical',label:'ONT serial cocok?',options:['Match','Mismatch']},
   {id:'F17',section:'C · ONT & optical',label:'PON connection',options:['Online','Offline','Unstable']},
-  {id:'F18',section:'C · ONT & optical',label:'Optical RX (dBm)',kind:'number'},
-  {id:'F19',section:'C · ONT & optical',label:'Optical result',options:['Pass (approved threshold)','Fail','Pending threshold review']},
-  {id:'F20',section:'C · ONT & optical',label:'WAN/internet status',options:['Connected','Not connected']},
   {id:'F21',section:'D · Speed',label:'Subscribed speed (Mbps)',kind:'number'},
   {id:'F22',section:'D · Speed',label:'Download (Mbps)',kind:'number'},
   {id:'F23',section:'D · Speed',label:'Upload (Mbps)',kind:'number'},
   {id:'F24',section:'D · Speed',label:'Ping (ms)',kind:'number'},
-  {id:'F25',section:'D · Speed',label:'Test connection',options:['Ethernet','Wi-Fi 5 GHz','Wi-Fi 2.4 GHz']},
-  {id:'F26',section:'D · Speed',label:'Test device and Wi-Fi band',kind:'text'},
-  {id:'F27',section:'D · Speed',label:'Test server/reference',kind:'text'},
-  {id:'F28',section:'D · Speed',label:'Throughput result',options:['Pass (approved threshold)','Fail','Needs review']},
-  {id:'F29',section:'E · Wi-Fi',label:'Signal at main usage area',options:['Pass','Fail','Unable to inspect']},
   {id:'F30',section:'E · Wi-Fi',label:'Weak-signal area',kind:'text',required:false},
-  {id:'F31',section:'E · Wi-Fi',label:'Connection stability',options:['Stable','Unstable']},
   {id:'F32',section:'F · Customer confirmation',label:'Customer confirms inspection findings?',options:['Confirmed','Disagrees','Declined']},
 ]
 function getCircleFromRegion(region: string): 'JAYA' | 'JAVA' | 'SUMATRA' | null {
@@ -82,7 +73,7 @@ const withCircle = (c: Case): Case => {
   const owner=legacy.assignedAgent||legacy.remoteOwner||legacy.fieldOwner||'Unassigned'
   return {...data,assignedAgent:owner,issues:(data.issues||[]).map(issue=>({...issue,owner})),circle:getCircleFromRegion(c.region)}
 }
-const evidenceLabels = ['ONT / Modem','Fiber routing','PON / LOS','Speed test','Wi-Fi coverage','Installation overview']
+const evidenceLabels = ['ONT / Modem','Fiber routing','Speed test','Wi-Fi coverage']
 const initialCases: Case[] = [
   {id:'D3-DEMO-001',customer:'Contoh Pelanggan A',account:'DEMO-000001',region:'EJ',site:'DEMO-EJ-01',activation:'2026-12-04',speed:'100',assignedAgent:'Agent A',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
   {id:'D3-DEMO-002',customer:'Contoh Pelanggan B',account:'DEMO-000002',region:'WJ',site:'DEMO-WJ-02',activation:'2026-12-05',speed:'50',assignedAgent:'Agent C',remote:{},field:{},remoteCompleted:false,fieldCompleted:false,evidence:{},issues:[],history:[]},
@@ -119,10 +110,10 @@ function autoIssues(c:Case,stage:Stage) {
  const answers=stage==='remote'?c.remote:c.field
  const checks=stage==='remote'
   ? [['R09','Ya','Reported installation damage'],['R11','Tidak','Internet unavailable'],['R12','Sering','Recurring disconnections'],['R14','Tidak menjangkau','Wi-Fi unavailable']]
-  : [['F17','Offline','PON offline'],['F20','Not connected','WAN disconnected'],['F28','Fail','Throughput below approved criteria'],['F31','Unstable','Unstable connectivity'],['F16','Mismatch','ONT serial mismatch']]
- for(const [id,value,label] of checks)if(answers[id]===value&&!c.issues.some(i=>i.description===label))result.push({id:'ISS-'+Date.now()+'-'+id,priority:id==='R11'||id==='F17'||id==='F20'?'P1':'P2',description:label,status:'Open',owner:c.assignedAgent})
- if(stage==='field')for(const id of ['F07','F08','F09','F10','F11','F12','F13','F14','F19','F29']){
-  if(answers[id]==='Fail'&&!c.issues.some(i=>i.description===id+' failed'))result.push({id:'ISS-'+Date.now()+'-'+id,priority:id==='F13'||id==='F19'?'P1':'P3',description:id+' failed',status:'Open',owner:c.assignedAgent})
+  : [['F17','Offline','PON offline'],['F16','Mismatch','ONT serial mismatch']]
+ for(const [id,value,label] of checks)if(answers[id]===value&&!c.issues.some(i=>i.description===label))result.push({id:'ISS-'+Date.now()+'-'+id,priority:id==='R11'||id==='F17'?'P1':'P2',description:label,status:'Open',owner:c.assignedAgent})
+ if(stage==='field')for(const id of ['F07','F08','F09','F10','F11','F12','F13','F14']){
+  if(answers[id]==='Fail'&&!c.issues.some(i=>i.description===id+' failed'))result.push({id:'ISS-'+Date.now()+'-'+id,priority:id==='F13'?'P1':'P3',description:id+' failed',status:'Open',owner:c.assignedAgent})
  }
  return result
 }
@@ -226,9 +217,9 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
     setNotice('Konfirmasi kunjungan, keberadaan pelanggan, dan izin inspeksi belum lengkap.');return
    }
    if(missing.length){setNotice('Isi field wajib: '+missing.map(q=>q.id).join(', '));return}
-   if(stage==='field'&&evidenceLabels.some(x=>!current.evidence[x])){setNotice('Enam kategori evidence wajib sebelum menyelesaikan field verification.');return}
+   if(stage==='field'&&evidenceLabels.some(x=>!current.evidence[x])){setNotice('Empat kategori evidence wajib sebelum menyelesaikan field verification.');return}
    const found=autoIssues(current,stage)
-   const failed=stage==='field'&&(['F07','F08','F09','F10','F11','F12','F13','F14','F19','F28','F29'].some(id=>answers[id]==='Fail'||answers[id]==='Needs review'||answers[id]==='Pending threshold review')||answers.F17!=='Online'||answers.F20!=='Connected'||answers.F31!=='Stable')
+   const failed=stage==='field'&&(['F07','F08','F09','F10','F11','F12','F13','F14'].some(id=>answers[id]==='Fail')||answers.F17!=='Online'||answers.F16==='Mismatch')
    update({[stage+'Completed']:stage==='remote'?true:!failed,issues:[...current.issues,...found],history:[...current.history,new Date().toISOString()+' · '+stage+' submitted (staging draft)']})
    if(stage==='field'){
     setNotice('')
@@ -375,7 +366,7 @@ export default function D3DraftWorkspace({role,formStage,pageView}:{role:'agent'
       {stage==='field'&&<section className={crlForm.stepCard}>
         <div className={crlForm.stepTitle}><span>{sections.length+1}</span><div>
          <h2>Bukti Foto Kunjungan</h2>
-         <p>Pilih foto untuk keenam kategori pemeriksaan. Prototype hanya menyimpan nama file dalam sesi browser.</p>
+         <p>Pilih foto untuk empat kategori pemeriksaan. Prototype hanya menyimpan nama file dalam sesi browser.</p>
         </div></div>
         <div className="grid gap-3 sm:grid-cols-2">
          {evidenceLabels.map(label=><label key={label} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-base-300 bg-base-200/50 p-3">
