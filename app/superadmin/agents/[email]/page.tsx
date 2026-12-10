@@ -28,6 +28,10 @@ export default function EditAgentPage() {
 
   const [name, setName] = useState('')
   const [organization, setOrganization] = useState('')
+  const [phoneNum, setPhoneNum] = useState('')
+  const [region, setRegion] = useState('')
+  const [allowedRegions, setAllowedRegions] = useState<string[]>(['JABO 1', 'JABO 2', 'WJ', 'CJ', 'EJ', 'NS', 'SS'])
+  const [isCircleLead, setIsCircleLead] = useState(false)
   const [role, setRole] = useState<Role>('agent')
   const [active, setActive] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -42,7 +46,7 @@ export default function EditAgentPage() {
       setError('')
       const { data, error: loadError } = await supabase
         .from('agents')
-        .select('agent_name,organization,role,active')
+        .select('agent_name,organization,role,active,phone_num,region,circle_id')
         .eq('email', email)
         .single()
 
@@ -55,8 +59,26 @@ export default function EditAgentPage() {
 
       setName(data.agent_name || '')
       setOrganization(data.organization ?? '')
+      setPhoneNum(data.phone_num ?? '')
+      setRegion(data.region ?? '')
       setRole(data.role)
       setActive(data.active)
+      // Restrict the choices presented to Circle Leads. The saving RPC
+      // independently validates the Circle using the authenticated user.
+      const {data:{user}} = await supabase.auth.getUser()
+      if (user?.email) {
+        const {data:actor} = await supabase.from('agents')
+          .select('circle_id,role').ilike('email',user.email).maybeSingle()
+        if (actor?.role === 'superadmin' && actor.circle_id) {
+          const {data:circleRegions} = await supabase.from('circle_regions')
+            .select('region_code').eq('circle_id',actor.circle_id)
+          if (!cancelled) {
+            setIsCircleLead(true)
+            if (circleRegions) setAllowedRegions(circleRegions.map(row => row.region_code))
+          }
+        }
+      }
+      if (cancelled) return
       setLoading(false)
     }
 
@@ -70,16 +92,28 @@ export default function EditAgentPage() {
       return
     }
 
+    const digits = phoneNum.replace(/\D/g, '')
+    if (digits && (!/^(0|62)\d{8,13}$/.test(digits) || digits.length > 15)) {
+      setError(tx('Enter 10–15 digits starting with 0 or 62.', 'Masukkan 10–15 digit yang diawali 0 atau 62.'))
+      return
+    }
+    if (isCircleLead && region && !allowedRegions.includes(region)) {
+      setError(tx('Choose a region in your Circle.', 'Pilih region di Circle Anda.'))
+      return
+    }
+
     setSaving(true)
     setError('')
 
     // The RPC enforces the administrator's Circle on the database side.
     // Unlike a client-side filter, a caller cannot update an agent in another Circle.
-    const { error: saveError } = await supabase.rpc('crl_update_circle_agent_profile_v2', {
+    const { error: saveError } = await supabase.rpc('crl_update_circle_agent_profile_v3', {
       p_agent_email: email,
       p_agent_name: name.trim(),
       p_organization: organization.trim() || '',
       p_active: active,
+      p_phone_num: digits || null,
+      p_region: region || null,
     })
 
     if (saveError) {
@@ -101,7 +135,7 @@ export default function EditAgentPage() {
           { label: name || email },
         ]}
         title={t('superadmin.agents.edit.title')}
-        description={tx('Update agent name, organization and active status. Role and Circle changes are National-only.', 'Perbarui nama agen, organisasi, dan status aktif. Perubahan role dan Circle hanya untuk Nasional.')}
+        description={tx('Edit agent details, phone number, and region. Circle is assigned automatically from region.', 'Edit detail agen, nomor telepon, dan region. Circle otomatis mengikuti region.')}
       />
 
       <section className={styles.hero}>
@@ -140,6 +174,23 @@ export default function EditAgentPage() {
             <div className={styles.field}>
               <label htmlFor="organization">{tx('Organization', 'Organisasi')}</label>
               <input id="organization" type="text" autoComplete="organization" placeholder={tx('e.g. IOH, Field Agent, vendor', 'contoh: IOH, Field Agent, vendor')} value={organization} onChange={(e) => setOrganization(e.target.value)} disabled={loading || saving} className={styles.input} />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="agent-phone">{tx('Phone Number', 'Nomor Telepon')}</label>
+              <input id="agent-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="08xxxxxxxxxx / 62xxxxxxxxxxx" value={phoneNum} onChange={(e) => setPhoneNum(e.target.value)} disabled={loading || saving} className={styles.input} />
+              <p className="mt-1 text-xs text-base-content/60">{tx('10–15 digits, starting with 0 or 62. Optional.', '10–15 digit, diawali 0 atau 62. Opsional.')}</p>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="agent-region">{tx('Region', 'Region')}</label>
+              <select id="agent-region" value={region} onChange={(e) => setRegion(e.target.value)} disabled={loading || saving} className={styles.select}>
+                <option value="">{tx('No region selected', 'Belum pilih region')}</option>
+                {allowedRegions.map(code => <option key={code} value={code}>{code}</option>)}
+              </select>
+              <p className="mt-1 text-xs text-base-content/60">{isCircleLead
+                ? tx('Only regions in your Circle can be selected.', 'Hanya region dalam Circle Anda yang dapat dipilih.')
+                : tx('Changing region automatically updates the agent Circle, not historical customer assignments.', 'Mengubah region otomatis memperbarui Circle agen, bukan assignment pelanggan historis.')}</p>
             </div>
 
             <div className={styles.field}>
