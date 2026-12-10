@@ -9,6 +9,8 @@ import styles from './TerritoryManager.module.css'
 type Agent = {
   email: string
   agent_name: string
+  region: string | null
+  active?: boolean
 }
 
 type CoverageRow = {
@@ -51,7 +53,7 @@ export default function TerritoryManager() {
     const [agentsResult, coverageResult] = await Promise.all([
       supabase
         .from('agents')
-        .select('email,agent_name')
+        .select('email,agent_name,region')
         .eq('role', 'agent')
         .eq('active', true)
         .order('agent_name'),
@@ -114,7 +116,7 @@ export default function TerritoryManager() {
         p_territory_code: territoryCode,
         p_agent_email: email || null,
       })
-      if (previewError) throw previewError
+      if (previewError) throw new Error(previewError.message || 'Territory assignment preview failed')
       setPending({
         territoryCode,
         email,
@@ -143,7 +145,7 @@ export default function TerritoryManager() {
         p_territory_code: pending.territoryCode,
         p_agent_email: pending.email || null,
       })
-      if (rpcError) throw rpcError
+      if (rpcError) throw new Error(rpcError.message || 'Territory transfer failed')
       setPending(null)
       await load()
     } catch (err) {
@@ -292,6 +294,11 @@ export default function TerritoryManager() {
             const assignedAgent = agents.find(
               (agent) => agent.email.toLowerCase() === row.agent_email?.toLowerCase()
             )
+            // Territory ownership is region-scoped. Do not offer agents from
+            // other regions or legacy agents without a region set.
+            const eligibleAgents = agents.filter(agent =>
+              agent.region?.trim().toUpperCase() === row.region?.trim().toUpperCase()
+            )
 
             const priorities = [
               ['P1', row.p1_count],
@@ -353,7 +360,10 @@ export default function TerritoryManager() {
                     onChange={(event) => void assignAgent(row.territory_code, event.target.value)}
                   >
                     <option value="">Unassigned</option>
-                    {agents.map((agent) => (
+                    {row.agent_email && !eligibleAgents.some(agent => agent.email.toLowerCase() === row.agent_email?.toLowerCase()) && (
+                      <option value={row.agent_email}>{assignedAgent?.agent_name || row.agent_email} · current owner</option>
+                    )}
+                    {eligibleAgents.map((agent) => (
                       <option key={agent.email} value={agent.email}>
                         {agent.agent_name} · {agent.email}
                       </option>
