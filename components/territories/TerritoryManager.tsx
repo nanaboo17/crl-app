@@ -10,6 +10,7 @@ type Agent = {
   email: string
   agent_name: string
   region: string | null
+  circle_id: string | null
   active?: boolean
 }
 
@@ -36,6 +37,7 @@ const PHASES = ['Phase 1', 'Phase 2', 'Phase 3'] as const
 export default function TerritoryManager() {
   const supabase = createClient()
   const [agents, setAgents] = useState<Agent[]>([])
+  const [regionCircles, setRegionCircles] = useState<Record<string, string>>({})
   const [coverage, setCoverage] = useState<CoverageRow[]>([])
   const [selectedRegion, setSelectedRegion] = useState<string>('ALL')
   const [selectedPhase, setSelectedPhase] = useState<string>('ALL')
@@ -50,20 +52,22 @@ export default function TerritoryManager() {
     setLoading(true)
     setError('')
 
-    const [agentsResult, coverageResult] = await Promise.all([
+    const [agentsResult, coverageResult, circlesResult] = await Promise.all([
       supabase
         .from('agents')
-        .select('email,agent_name,region')
+        .select('email,agent_name,region,circle_id')
         .eq('role', 'agent')
         .eq('active', true)
         .order('agent_name'),
       supabase.rpc('get_territory_coverage'),
+      supabase.from('circle_regions').select('region_code,circle_id'),
     ])
 
-    const firstError = agentsResult.error || coverageResult.error
+    const firstError = agentsResult.error || coverageResult.error || circlesResult.error
     if (firstError) setError(firstError.message)
 
     setAgents((agentsResult.data || []) as Agent[])
+    setRegionCircles(Object.fromEntries((circlesResult.data || []).map(row => [String(row.region_code).trim().toUpperCase(), String(row.circle_id)])))
     setCoverage((coverageResult.data || []) as CoverageRow[])
     setLoading(false)
   }
@@ -294,11 +298,15 @@ export default function TerritoryManager() {
             const assignedAgent = agents.find(
               (agent) => agent.email.toLowerCase() === row.agent_email?.toLowerCase()
             )
-            // Territory ownership is region-scoped. Do not offer agents from
-            // other regions or legacy agents without a region set.
-            const eligibleAgents = agents.filter(agent =>
-              agent.region?.trim().toUpperCase() === row.region?.trim().toUpperCase()
-            )
+            // Agents from any region in the same Circle can own this territory.
+            // Reject unknown or inconsistent Circle data instead of showing
+            // options that Supabase would refuse to assign.
+            const territoryCircleId = regionCircles[row.region?.trim().toUpperCase() || '']
+            const eligibleAgents = agents.filter(agent => {
+              const agentCircleId = regionCircles[agent.region?.trim().toUpperCase() || '']
+              return Boolean(territoryCircleId && agentCircleId === territoryCircleId &&
+                (!agent.circle_id || agent.circle_id === territoryCircleId))
+            })
 
             const priorities = [
               ['P1', row.p1_count],
