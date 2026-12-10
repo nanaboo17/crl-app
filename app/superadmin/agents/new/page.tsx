@@ -106,6 +106,7 @@ export default function NewAgentPage() {
     if (!email.trim()) next.email = t('superadmin.agents.new.emailRequired')
     else if (!EMAIL_RE.test(email.trim())) next.email = t('superadmin.agents.new.emailInvalid')
     if (!name.trim()) next.agent_name = t('superadmin.agents.new.nameRequired')
+    if (role === 'agent' && !region) next.role = tx('Select a region so Circle ID is assigned automatically.', 'Pilih region agar Circle ID diisi otomatis.')
 
     const normalizedPhone = normalizePhone(phoneNum)
     if (phoneNum.trim() && !PHONE_RE.test(normalizedPhone)) {
@@ -233,6 +234,7 @@ export default function NewAgentPage() {
               </div>
             </div>
 
+            {errors.role && <p className={styles.fieldError}>{errors.role}</p>}
             <div className={styles.field}>
               <label htmlFor="lead-email">{tx('Lead Email', 'Email Lead')}</label>
               <input id="lead-email" type="email" inputMode="email" autoComplete="email" placeholder={expectedLeadEmail || 'lead@example.com'} value={circleLeadEmail || leadEmail} readOnly={!!circleLeadEmail} onChange={(e) => setLeadEmail(e.target.value)} className={`${styles.input} ${errors.lead_email ? styles.inputError : ''}`} aria-invalid={!!errors.lead_email} />
