@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, ChevronDown, Mail, UserPlus } from 'lucide-react'
@@ -62,16 +62,43 @@ export default function NewAgentPage() {
   const [errors, setErrors] = useState<FormErrors>({})
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [circleLeadEmail, setCircleLeadEmail] = useState<string | null>(null)
+  const [allowedRegions, setAllowedRegions] = useState<Region[] | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const loadLead = async () => {
+      const supabase = createClient()
+      const {data:{user}} = await supabase.auth.getUser()
+      if (!user?.email) return
+      const {data:profile} = await supabase.from('agents')
+        .select('email,role,circle_id')
+        .ilike('email',user.email).maybeSingle()
+      if (cancelled || profile?.role !== 'superadmin' || !profile.circle_id) return
+      setCircleLeadEmail(profile.email)
+      setLeadEmail(profile.email)
+      setRole('agent')
+      const {data:circleRegions} = await supabase.from('circle_regions')
+        .select('region_code')
+        .eq('circle_id',profile.circle_id)
+      if (!cancelled && circleRegions) {
+        setAllowedRegions(circleRegions.map(r=>r.region_code as Region).filter(r=>REGIONS.includes(r)))
+      }
+    }
+    void loadLead()
+    return () => {cancelled=true}
+  }, [])
+
 
   const expectedLeadEmail = useMemo(
-    () => (region ? REGION_LEAD_MAP[region] : ''),
-    [region]
+    () => circleLeadEmail || (region ? REGION_LEAD_MAP[region] : ''),
+    [region, circleLeadEmail]
   )
 
   function handleRegionChange(value: string) {
     const nextRegion = value as Region | ''
     setRegion(nextRegion)
-    setLeadEmail(nextRegion ? REGION_LEAD_MAP[nextRegion] : '')
+    setLeadEmail(circleLeadEmail || (nextRegion ? REGION_LEAD_MAP[nextRegion] : ''))
   }
 
   function validate(): FormErrors {
@@ -121,7 +148,7 @@ export default function NewAgentPage() {
         p_active: active,
         p_phone_num: normalizePhone(phoneNum) || null,
         p_region: region || null,
-        p_lead_email: leadEmail.trim().toLowerCase() || null,
+        p_lead_email: circleLeadEmail || leadEmail.trim().toLowerCase() || null,
       })
       if (error) throw error
       router.push('/superadmin/agents')
@@ -167,6 +194,10 @@ export default function NewAgentPage() {
         </div>
 
         <div className={styles.formBody}>
+          {circleLeadEmail && <div className="mb-4 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm">
+            <strong>{tx('Automatic Circle Lead assignment','Penugasan Circle Lead otomatis')}</strong>
+            <p className="mt-1 text-base-content/70">{tx('This agent will inherit your Circle and lead_email:', 'Agen ini otomatis mengikuti Circle Anda dan lead_email:')} <strong>{circleLeadEmail}</strong></p>
+          </div>}
           <div className={styles.fieldGrid}>
             <div className={styles.field}>
               <label htmlFor="agent-email">{t('superadmin.agents.new.emailLabel')} <span className={styles.required}>*</span></label>
@@ -196,7 +227,7 @@ export default function NewAgentPage() {
               <div className={styles.selectWrap}>
                 <select id="region" value={region} onChange={(e) => handleRegionChange(e.target.value)} className={styles.select}>
                   <option value="">{tx('Select region', 'Pilih region')}</option>
-                  {REGIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+                  {(allowedRegions ?? REGIONS).map((option) => <option key={option} value={option}>{option}</option>)}
                 </select>
                 <ChevronDown className={styles.selectIcon} aria-hidden="true" />
               </div>
@@ -204,16 +235,16 @@ export default function NewAgentPage() {
 
             <div className={styles.field}>
               <label htmlFor="lead-email">{tx('Lead Email', 'Email Lead')}</label>
-              <input id="lead-email" type="email" inputMode="email" autoComplete="email" placeholder={expectedLeadEmail || 'lead@example.com'} value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} className={`${styles.input} ${errors.lead_email ? styles.inputError : ''}`} aria-invalid={!!errors.lead_email} />
-              {region && <p className="text-xs text-base-content/55">{tx('Auto-filled from selected region.', 'Terisi otomatis berdasarkan region yang dipilih.')}</p>}
+              <input id="lead-email" type="email" inputMode="email" autoComplete="email" placeholder={expectedLeadEmail || 'lead@example.com'} value={circleLeadEmail || leadEmail} readOnly={!!circleLeadEmail} onChange={(e) => setLeadEmail(e.target.value)} className={`${styles.input} ${errors.lead_email ? styles.inputError : ''}`} aria-invalid={!!errors.lead_email} />
+              {(region || circleLeadEmail) && <p className="text-xs text-base-content/55">{circleLeadEmail ? tx('Automatically set to your logged-in Circle Lead email.', 'Otomatis menggunakan email Circle Lead yang sedang login.') : tx('Auto-filled from selected region.', 'Terisi otomatis berdasarkan region yang dipilih.')}</p>}
               {errors.lead_email && <p className={styles.fieldError}>{errors.lead_email}</p>}
             </div>
 
             <div className={styles.field}>
               <label htmlFor="agent-role">{t('superadmin.agents.new.roleLabel')} <span className={styles.required}>*</span></label>
               <div className={styles.selectWrap}>
-                <select id="agent-role" value={role} onChange={(e) => setRole(e.target.value as Role)} className={styles.select}>
-                  {ROLES.map((option) => <option key={option} value={option}>{t(roleLabelKey(option))}</option>)}
+                <select id="agent-role" value={circleLeadEmail ? 'agent' : role} disabled={!!circleLeadEmail} onChange={(e) => setRole(e.target.value as Role)} className={styles.select}>
+                  {(circleLeadEmail ? ['agent'] as const : ROLES).map((option) => <option key={option} value={option}>{t(roleLabelKey(option))}</option>)}
                 </select>
                 <ChevronDown className={styles.selectIcon} aria-hidden="true" />
               </div>
