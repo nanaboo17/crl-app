@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, Mail, UserPlus } from 'lucide-react'
@@ -39,6 +39,27 @@ export default function NewAgentPage() {
   const [errors, setErrors] = useState<FormErrors>({})
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [circleLeadEmail, setCircleLeadEmail] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const loadLead = async () => {
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user?.email) return
+      const { data: profile } = await supabase.from('agents')
+        .select('email, role, circle_id')
+        .ilike('email', user.email)
+        .maybeSingle()
+      if (!cancelled && profile?.role === 'superadmin' && profile.circle_id) {
+        setCircleLeadEmail(profile.email)
+        setRole('agent')
+      }
+    }
+    void loadLead()
+    return () => { cancelled = true }
+  }, [])
+
 
   function validate(): FormErrors {
     const next: FormErrors = {}
@@ -117,6 +138,10 @@ export default function NewAgentPage() {
         </div>
 
         <div className={styles.formBody}>
+          {circleLeadEmail && <div className="mb-4 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm">
+            <strong>{tx('Automatic Circle Lead assignment','Penugasan Circle Lead otomatis')}</strong>
+            <p className="mt-1 text-base-content/70">{tx('The new agent will inherit your Circle and lead_email:', 'Agen baru otomatis mengikuti Circle Anda dan lead_email:')} <strong>{circleLeadEmail}</strong></p>
+          </div>}
           <div className={styles.fieldGrid}>
             <div className={styles.field}>
               <label htmlFor="agent-email">{t('superadmin.agents.new.emailLabel')} <span className={styles.required}>*</span></label>
@@ -137,8 +162,8 @@ export default function NewAgentPage() {
 
             <div className={styles.field}>
               <label htmlFor="agent-role">{t('superadmin.agents.new.roleLabel')} <span className={styles.required}>*</span></label>
-              <select id="agent-role" value={role} onChange={(e) => setRole(e.target.value as Role)} className={styles.select}>
-                {ROLES.map((option) => <option key={option} value={option}>{t(roleLabelKey(option))}</option>)}
+              <select id="agent-role" value={circleLeadEmail ? 'agent' : role} disabled={!!circleLeadEmail} onChange={(e) => setRole(e.target.value as Role)} className={styles.select}>
+                {(circleLeadEmail ? ['agent'] as const : ROLES).map((option) => <option key={option} value={option}>{t(roleLabelKey(option))}</option>)}
               </select>
             </div>
           </div>
