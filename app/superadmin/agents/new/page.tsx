@@ -40,6 +40,8 @@ export default function NewAgentPage() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [circleLeadEmail, setCircleLeadEmail] = useState<string | null>(null)
+  const [allowedRegions, setAllowedRegions] = useState<string[] | null>(null)
+  const [region, setRegion] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -54,6 +56,13 @@ export default function NewAgentPage() {
       if (!cancelled && profile?.role === 'superadmin' && profile.circle_id) {
         setCircleLeadEmail(profile.email)
         setRole('agent')
+        const { data: circleRegions } = await supabase.from('circle_regions')
+          .select('region_code').eq('circle_id', profile.circle_id)
+        if (!cancelled && circleRegions) {
+          const permitted = circleRegions.map(r => String(r.region_code))
+          setAllowedRegions(permitted)
+          if (permitted.length === 1) setRegion(permitted[0])
+        }
       }
     }
     void loadLead()
@@ -66,6 +75,7 @@ export default function NewAgentPage() {
     if (!email.trim()) next.email = t('superadmin.agents.new.emailRequired')
     else if (!EMAIL_RE.test(email.trim())) next.email = t('superadmin.agents.new.emailInvalid')
     if (!name.trim()) next.agent_name = t('superadmin.agents.new.nameRequired')
+    if (role === 'agent' && !region) next.role = tx('Choose a region to assign the Circle automatically.', 'Pilih region agar Circle terisi otomatis.')
     return next
   }
 
@@ -87,12 +97,14 @@ export default function NewAgentPage() {
         return
       }
 
-      const { error } = await supabase.rpc('superadmin_create_agent', {
+      const { error } = await supabase.rpc('superadmin_create_agent_v2', {
         p_email: cleanEmail,
         p_agent_name: name.trim(),
         p_organization: organization.trim() || null,
         p_role: role,
         p_active: active,
+        p_region: role === 'agent' ? region : null,
+        p_lead_email: null,
       })
       if (error) throw error
       router.push('/superadmin/agents')
@@ -160,6 +172,15 @@ export default function NewAgentPage() {
               <input id="organization" type="text" autoComplete="organization" placeholder={tx('e.g. IOH, Field Agent, vendor', 'contoh: IOH, Field Agent, vendor')} value={organization} onChange={(e) => setOrganization(e.target.value)} className={styles.input} />
             </div>
 
+            <div className={styles.field}>
+              <label htmlFor="agent-region">{tx('Region', 'Region')} {role === 'agent' && <span className={styles.required}>*</span>}</label>
+              <select id="agent-region" value={region} disabled={role !== 'agent'} onChange={(e) => setRegion(e.target.value)} className={styles.select}>
+                <option value="">{tx('Choose region', 'Pilih region')}</option>
+                {(allowedRegions ?? ['JABO 1','JABO 2','WJ','CJ','EJ','NS','SS']).map(code => <option key={code} value={code}>{code}</option>)}
+              </select>
+              <p className="mt-1 text-xs text-base-content/60">{tx('Circle ID is filled automatically from the chosen region.', 'Circle ID terisi otomatis berdasarkan region.')}</p>
+              {errors.role && <p className={styles.fieldError}>{errors.role}</p>}
+            </div>
             <div className={styles.field}>
               <label htmlFor="agent-role">{t('superadmin.agents.new.roleLabel')} <span className={styles.required}>*</span></label>
               <select id="agent-role" value={circleLeadEmail ? 'agent' : role} disabled={!!circleLeadEmail} onChange={(e) => setRole(e.target.value as Role)} className={styles.select}>
