@@ -32,6 +32,7 @@ export default function EditAgentPage() {
   const [region, setRegion] = useState('')
   const [allowedRegions, setAllowedRegions] = useState<string[]>(['JABO 1', 'JABO 2', 'WJ', 'CJ', 'EJ', 'NS', 'SS'])
   const [isCircleLead, setIsCircleLead] = useState(false)
+  const [canEditRole, setCanEditRole] = useState(false)
   const [role, setRole] = useState<Role>('agent')
   const [active, setActive] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -69,6 +70,9 @@ export default function EditAgentPage() {
       if (user?.email) {
         const {data:actor} = await supabase.from('agents')
           .select('circle_id,role').ilike('email',user.email).maybeSingle()
+        if (actor?.role === 'superadmin' && !actor.circle_id) {
+          if (!cancelled) setCanEditRole(user.email.toLowerCase() !== email.toLowerCase())
+        }
         if (actor?.role === 'superadmin' && actor.circle_id) {
           const {data:circleRegions} = await supabase.from('circle_regions')
             .select('region_code').eq('circle_id',actor.circle_id)
@@ -107,13 +111,14 @@ export default function EditAgentPage() {
 
     // The RPC enforces the administrator's Circle on the database side.
     // Unlike a client-side filter, a caller cannot update an agent in another Circle.
-    const { error: saveError } = await supabase.rpc('crl_update_circle_agent_profile_v3', {
+    const { error: saveError } = await supabase.rpc('crl_update_circle_agent_profile_v4', {
       p_agent_email: email,
       p_agent_name: name.trim(),
       p_organization: organization.trim() || '',
       p_active: active,
       p_phone_num: digits || null,
       p_region: region || null,
+      p_role: role,
     })
 
     if (saveError) {
@@ -195,9 +200,12 @@ export default function EditAgentPage() {
 
             <div className={styles.field}>
               <label htmlFor="agent-role">{t('superadmin.agents.edit.roleLabel')}</label>
-              <select id="agent-role" value={role} disabled className={styles.select}>
+              <select id="agent-role" value={role} onChange={(e) => setRole(e.target.value as Role)} disabled={loading || saving || !canEditRole} className={styles.select}>
                 {ROLES.map((option) => <option key={option} value={option}>{t(roleLabelKey(option))}</option>)}
               </select>
+              <p className="mt-1 text-xs text-base-content/60">{canEditRole
+                ? tx('Only National Superadmins can change access roles.', 'Hanya Superadmin Nasional yang dapat mengubah role akses.')
+                : tx('Access role changes require a different National Superadmin.', 'Perubahan role membutuhkan Superadmin Nasional lain.')}</p>
             </div>
           </div>
 
