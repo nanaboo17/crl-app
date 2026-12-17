@@ -27,6 +27,7 @@ type CustomerRow = {
   customer_id: string
   customer_name: string
   priority_rank: string | null
+  priority_dec26?: string | null
   phone_number: string | null
   service_address: string | null
   city: string | null
@@ -189,9 +190,25 @@ export default function AgentCustomersPage() {
         ])
 
         if (cancelled) return
+        // Campaign priority belongs to the Re-engagement SQL view, not to
+        // customers. Read it separately and merge by CRL case identifier.
+        const reengagementPriorityRows = await fetchBatches<{crl_id: string; priority_dec26: string}>((from, to) =>
+          supabase.from('reengagement_customers')
+            .select('crl_id,priority_dec26')
+            .eq('agent_email', email)
+            .order('crl_id', { ascending: true })
+            .range(from,to)
+        )
+        if (cancelled) return
+        const prioritiesByCase = new Map(reengagementPriorityRows.map(row => [row.crl_id, row.priority_dec26]))
+        const enrichedCustomers = customerData.map(row =>
+          row.is_reengagement
+            ? { ...row, priority_dec26: prioritiesByCase.get(row.crl_id) ?? 'P3' }
+            : row
+        )
         const keys = (rows: { crl_id: string | null; customer_id: string | null }[]) =>
           new Set(rows.map((row) => row.crl_id || (row.customer_id ? 'customer:' + row.customer_id : '')).filter(Boolean))
-        setCustomers(customerData)
+        setCustomers(enrichedCustomers)
         setPreVisitedKeys(keys(preVisits))
         setVisitedKeys(keys(visits))
       } catch (cause) {
@@ -232,14 +249,14 @@ export default function AgentCustomersPage() {
           : (customer.payment_status ?? '').trim().toLowerCase() !== 'paid')
 
       const matchesPriority =
-        priorityFilter === 'all' || customer.priority_rank?.trim().toUpperCase() === `P${priorityFilter}`
+        priorityFilter === 'all' || (customer.is_reengagement ? customer.priority_dec26 : customer.priority_rank)?.trim().toUpperCase() === `P${priorityFilter}`
 
       return matchesSearch && matchesPayment && matchesPriority
     })
 
     return [...list].sort((a, b) =>
       sort === 'priority'
-        ? (priorityNumber(a.priority_rank) ?? 99) - (priorityNumber(b.priority_rank) ?? 99)
+        ? (priorityNumber(a.is_reengagement ? a.priority_dec26 ?? null : a.priority_rank) ?? 99) - (priorityNumber(b.is_reengagement ? b.priority_dec26 ?? null : b.priority_rank) ?? 99)
         : sort === 'churn'
           ? (a.days_left_to_churn ?? 999) - (b.days_left_to_churn ?? 999)
           : (a.customer_name ?? '').localeCompare(b.customer_name ?? '')
@@ -261,8 +278,10 @@ export default function AgentCustomersPage() {
   const allReengagement = filtered
     .filter((customer) => customer.is_reengagement === true)
     .sort((a, b) => {
-      // Churn urgency is the default sorting for recovery, regardless of existing tab sort.
+      // December Re-engagement priority first, then nearest churn date.
       if (sort === 'name') return (a.customer_name ?? '').localeCompare(b.customer_name ?? '')
+      const byPriority = (priorityNumber(a.priority_dec26 ?? null) ?? 3) - (priorityNumber(b.priority_dec26 ?? null) ?? 3)
+      if (byPriority !== 0) return byPriority
       return (a.estimated_churn_date ?? '').localeCompare(b.estimated_churn_date ?? '')
     })
 
@@ -497,7 +516,7 @@ export default function AgentCustomersPage() {
 
       {activeTab === 'reengagement' && !loading && (
         <div className="rounded-box border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-base-content" role="status">
-          <strong>{tx('Recovery first', 'Prioritaskan pemulihan')}</strong> · {tx('Unpaid, actionable customers with a previous field visit, eligible from 15 days after suspension. Sorted by nearest churn date.', 'Pelanggan belum bayar, masih actionable, sudah pernah dikunjungi, dan sudah mencapai H+15 setelah suspend. Diurutkan berdasarkan tanggal churn terdekat.')}
+          <strong>{tx('Recovery first', 'Prioritaskan pemulihan')}</strong> · {tx('Unpaid, actionable customers with a previous field visit, eligible from 15 days after suspension. Sorted by Dec 2026 priority, then nearest churn date.', 'Pelanggan belum bayar, masih actionable, sudah pernah dikunjungi, dan sudah mencapai H+15 setelah suspend. Diurutkan berdasarkan prioritas Desember 2026, lalu tanggal churn terdekat.')}
         </div>
       )}
       {loading ? (
@@ -640,7 +659,7 @@ function CustomerCardBody({
   reengagement?: boolean
 }) {
   const {locale} = useI18n()
-  const priority = priorityNumber(customer.priority_rank)
+  const priority = priorityNumber(reengagement ? customer.priority_dec26 ?? 'P3' : customer.priority_rank)
   const area =
     customer.sub_district ||
     customer.district ||
