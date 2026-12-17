@@ -196,7 +196,9 @@ export default function AgentCustomersPage() {
           .rpc('crl_agent_reengagement_priorities_dec26')
         if (prioritiesError) throw new Error(prioritiesError.message)
         if (cancelled) return
-        const prioritiesByCase = new Map((reengagementPriorityRows ?? []).map((row: {crl_id: string; priority_dec26: string}) => [row.crl_id, row.priority_dec26]))
+        const prioritiesByCase = new Map<string, string>(
+          (reengagementPriorityRows ?? []).map((row: { crl_id: string; priority_dec26: string }): [string, string] => [row.crl_id, row.priority_dec26])
+        )
         const enrichedCustomers = customerData.map(row =>
           row.is_reengagement
             ? { ...row, priority_dec26: prioritiesByCase.get(row.crl_id) ?? 'P3' }
