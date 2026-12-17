@@ -192,15 +192,11 @@ export default function AgentCustomersPage() {
         if (cancelled) return
         // Campaign priority belongs to the Re-engagement SQL view, not to
         // customers. Read it separately and merge by CRL case identifier.
-        const reengagementPriorityRows = await fetchBatches<{crl_id: string; priority_dec26: string}>((from, to) =>
-          supabase.from('reengagement_customers')
-            .select('crl_id,priority_dec26')
-            .eq('agent_email', email)
-            .order('crl_id', { ascending: true })
-            .range(from,to)
-        )
+        const { data: reengagementPriorityRows, error: prioritiesError } = await supabase
+          .rpc('crl_agent_reengagement_priorities_dec26')
+        if (prioritiesError) throw new Error(prioritiesError.message)
         if (cancelled) return
-        const prioritiesByCase = new Map(reengagementPriorityRows.map(row => [row.crl_id, row.priority_dec26]))
+        const prioritiesByCase = new Map((reengagementPriorityRows ?? []).map((row: {crl_id: string; priority_dec26: string}) => [row.crl_id, row.priority_dec26]))
         const enrichedCustomers = customerData.map(row =>
           row.is_reengagement
             ? { ...row, priority_dec26: prioritiesByCase.get(row.crl_id) ?? 'P3' }
