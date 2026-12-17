@@ -28,6 +28,7 @@ type EligibleRow = {
   last_visit_at: string | null
   total_field_visits: number
   priority_rank: string | null
+  priority_dec26: 'P1' | 'P2' | 'P3'
 }
 
 function wibDate(value: string | null) {
@@ -105,7 +106,7 @@ export default async function SuperadminReengagementPage({
           { label: 'Re-Engagement' },
         ]}
         title="Re-Engagement"
-        description={tx('Live eligible customers: suspension D+15, already field-visited, still unpaid and actionable, and not yet churned.', 'Pelanggan eligible: H+15 setelah suspend, sudah dikunjungi, belum bayar, actionable, dan belum churn.')}
+        description={tx('Eligible Re-Engagement customers, prioritized by December 2026 campaign priority (P1 → P2 → P3).', 'Pelanggan Re-Engagement eligible, diurutkan berdasarkan prioritas kampanye Desember 2026 (P1 → P2 → P3).')}
       />
       <nav className="flex flex-wrap gap-2" aria-label={tx('Customer tabs', 'Tab pelanggan')}>
         <Link href="/superadmin/customers" className="dui-btn dui-btn-outline dui-btn-sm">
@@ -162,7 +163,7 @@ export default async function SuperadminReengagementPage({
             <table className="dui-table dui-table-zebra w-full min-w-[1150px] text-sm">
               <thead><tr>
                 <th>{tx('Customer', 'Pelanggan')}</th><th>CRL ID</th><th>Region / Territory</th>
-                <th>{tx('Agent', 'Agen')}</th><th>{tx('Suspended', 'Suspend')}</th>
+                <th>{tx('Agent', 'Agen')}</th><th>{tx('Dec 2026 Priority', 'Prioritas Des 2026')}</th><th>{tx('Suspended', 'Suspend')}</th>
                 <th>{tx('Eligible since', 'Eligible sejak')}</th><th>{tx('Days suspended', 'Hari suspend')}</th>
                 <th>{tx('Last visit', 'Kunjungan terakhir')}</th><th>{tx('Visits', 'Kunjungan')}</th>
                 <th>{tx('Days to churn', 'Hari ke churn')}</th><th>{tx('Details', 'Detail')}</th>
@@ -172,6 +173,7 @@ export default async function SuperadminReengagementPage({
                 <td className="font-mono text-xs">{row.crl_id}</td>
                 <td>{row.region || '—'}<div className="text-xs text-base-content/60">{row.territory || row.city || '—'}</div></td>
                 <td className="break-all text-xs">{row.agent_email || tx('Unassigned', 'Belum ditugaskan')}</td>
+                <td><span className={`dui-badge font-bold ${row.priority_dec26 === 'P1' ? 'dui-badge-error' : row.priority_dec26 === 'P2' ? 'dui-badge-warning' : 'dui-badge-ghost'}`}>{row.priority_dec26}</span></td>
                 <td>{wibDate(row.suspension_date)}</td>
                 <td>{wibDate(row.eligible_since)}</td>
                 <td className="tabular-nums">{row.days_since_suspension}</td>
