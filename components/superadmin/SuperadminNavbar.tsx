@@ -117,10 +117,10 @@ export default function SuperadminNavbar({
           onClick={() => setLocale(locale === 'id' ? 'en' : 'id')}
           aria-label={locale === 'id' ? t('header.language.en') : t('header.language.id')}
           title={locale === 'id' ? t('header.language.en') : t('header.language.id')}
-          className={playful ? `${iconBtn} relative` : `${iconBtn} flex items-center gap-1.5 font-semibold`}
+          className={playful ? `${iconBtn} !flex flex-col items-center justify-center gap-0.5 leading-none` : `${iconBtn} flex items-center gap-1.5 font-semibold`}
         >
-          <Globe aria-hidden="true" className="h-4 w-4" />
-          <span className={playful ? 'absolute -bottom-1 text-[9px] font-black uppercase' : 'text-xs uppercase'}>{locale}</span>
+          <Globe aria-hidden="true" className={playful ? "h-[17px] w-[17px] shrink-0" : "h-4 w-4"} />
+          <span className={playful ? 'block text-[10px] font-black uppercase leading-none' : 'text-xs uppercase'}>{locale}</span>
         </button>
 
         <button
