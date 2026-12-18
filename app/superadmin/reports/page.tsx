@@ -510,6 +510,11 @@ export default function SuperadminReportsPage() {
                     <p className="mt-1 text-2xl font-black tabular-nums">{item.save_rate_pct == null ? '—' : Number(item.save_rate_pct).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</p>
                     <p className="mt-1 text-xs">{Number(item.saved_customers).toLocaleString('id-ID')} / {Number(item.engaged_customers).toLocaleString('id-ID')} {tx('customers saved','pelanggan terselamatkan')}</p>
                   </div>)}
+                  {saveRateRows.length===0 && <p className="text-xs opacity-60">{tx('No Circle data for this period.','Tidak ada data Circle pada periode ini.')}</p>}
+                </div>}
+            <p className="mt-2 text-[11px] leading-relaxed text-base-content/60">{tx('Monthly Save Rate: unique customers paid after a Pre-Visit or Field Visit in the month of the report end date ÷ unique customers visited or pre-visited in that same month. Payments must also be within the reporting cutoff. Each billing account counts once per Circle.','Save Rate bulanan: jumlah pelanggan unik yang lunas setelah Pra-Kunjungan atau Kunjungan Lapangan pada bulan tanggal akhir laporan ÷ pelanggan unik yang dikunjungi atau dihubungi pada bulan yang sama. Pembayaran harus terjadi sebelum batas akhir laporan. Setiap billing account dihitung satu kali per Circle.')}</p>
+          </div>}
+        </div>)}
       </section>
       <AgentProductivityReview
         rows={visibleProductivityRows}
