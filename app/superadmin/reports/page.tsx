@@ -60,6 +60,7 @@ type AttendanceBreakdown = {agent_email:string;on_time_days:number;late_days:num
 type AgentFunnelCount = { agent_email:string; unique_previsits:number; unique_met:number; unique_ptp:number }
 type VisitedCustomerCount = { agent_email: string; visited_customers: number }
 type PaymentConversion = { agent_email: string; paid_after_visit: number; paid_after_previsit: number; paid_invoice_amount: number | string }
+type CircleSaveRate = { circle_name: string; engaged_customers: number; saved_customers: number; save_rate_pct: number | string | null }
 type AssignmentCohortRow = { agent_email: string; assigned_cases: number; paid_by_end: number; unpaid_by_end: number; payment_date_unknown: number }
 type AuthDirectoryUser = { id: string; email: string | null }
 
@@ -107,6 +108,8 @@ export default function SuperadminReportsPage() {
   const [assignmentCohortRows, setAssignmentCohortRows] = useState<AssignmentCohortRow[]>([])
   const [assignmentCohortError, setAssignmentCohortError] = useState(false)
   const [paymentError, setPaymentError] = useState(false)
+  const [saveRateRows, setSaveRateRows] = useState<CircleSaveRate[]>([])
+  const [saveRateError, setSaveRateError] = useState(false)
   const [locationAgent, setLocationAgent] = useState<ProductivityRow | null>(null)
   const [locationRows, setLocationRows] = useState<HistoryPoint[]>([])
   const [locationDay, setLocationDay] = useState(today)
@@ -119,7 +122,7 @@ export default function SuperadminReportsPage() {
     setLoading(true)
     setError('')
 
-    const [agentResult, reportResult, weeklyResult, conversionResult, productivityResult, visitedResult, funnelResult, attendanceResult, cohortResult] = await Promise.all([
+    const [agentResult, reportResult, weeklyResult, conversionResult, productivityResult, visitedResult, funnelResult, attendanceResult, cohortResult, saveRateResult] = await Promise.all([
       supabase
         .from('agents')
         .select('email,agent_name,organization')
@@ -154,6 +157,10 @@ export default function SuperadminReportsPage() {
       supabase.rpc('crl_superadmin_assignment_cohort_v1', {
         p_start_date: startDate, p_end_date: endDate, p_agent_email: agentEmail || null,
       }),
+      supabase.rpc('crl_circle_save_rate_v1', {
+        p_start_date: startDate, p_end_date: endDate,
+        p_agent_email: agentEmail || null, p_organization: organization || null,
+      }),
     ])
 
     // Keep successful report sections visible if one expensive RPC times out.
@@ -162,6 +169,8 @@ export default function SuperadminReportsPage() {
     setWeeklyRows(weeklyResult.error ? [] : (weeklyResult.data ?? []) as WeeklyReportRow[])
     setConversionRows(conversionResult.error ? [] : (conversionResult.data ?? []) as PaymentConversion[])
     setPaymentError(Boolean(conversionResult.error))
+    setSaveRateRows(saveRateResult.error ? [] : (saveRateResult.data ?? []) as CircleSaveRate[])
+    setSaveRateError(Boolean(saveRateResult.error))
     setProductivityRows(productivityResult.error ? [] : (productivityResult.data ?? []) as ProductivityRow[])
     setVisitedCustomerRows(visitedResult.error ? [] : (visitedResult.data ?? []) as VisitedCustomerCount[])
     setAgentFunnelRows(funnelResult.error ? [] : (funnelResult.data ?? []) as AgentFunnelCount[])
@@ -174,6 +183,7 @@ export default function SuperadminReportsPage() {
       reportResult.error && tx('Overview', 'Ringkasan'),
       weeklyResult.error && tx('Weekly activity', 'Aktivitas mingguan'),
       conversionResult.error && tx('Payment conversions', 'Konversi pembayaran'),
+      saveRateResult.error && tx('Circle Save Rate', 'Save Rate per Circle'),
       productivityResult.error && tx('Productivity', 'Produktivitas'),
       visitedResult.error && tx('Visited customers', 'Pelanggan dikunjungi'),
       funnelResult.error && tx('Recovery funnel', 'Funnel pemulihan'),
@@ -190,7 +200,7 @@ export default function SuperadminReportsPage() {
       )
     }
     setLoading(false)
-  }, [agentEmail, endDate, startDate, dailyTarget, supabase])
+  }, [agentEmail, endDate, startDate, dailyTarget, organization, supabase])
 
   useEffect(() => {
     void load()
@@ -451,6 +461,20 @@ export default function SuperadminReportsPage() {
         {(['Portfolio','Field Activity','Recovery','Attendance'] as const).map(group=><div key={group} className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm">
           <h2 className="mb-3 text-sm font-black">{group==='Portfolio'?tx('Customer Portfolio','Portofolio Pelanggan'):group==='Field Activity'?tx('Field Activity','Aktivitas Lapangan'):group==='Recovery'?tx('Recovery Outcome','Hasil Pemulihan'):tx('Attendance','Kehadiran')}</h2>
           <div className="grid grid-cols-2 gap-3">{portfolioInfo.filter(k=>k.group===group).map(k=><div key={k.title} className="min-w-0 rounded-xl bg-base-200/60 p-3" title={k.description}><p className="text-xs font-semibold opacity-70">{k.title}</p><p className="mt-1 text-2xl font-black tabular-nums">{k.value == null ? '—' : k.value.toLocaleString('id-ID')}</p><p className="mt-1 text-[11px] leading-relaxed opacity-60">{k.description}</p></div>)}</div>
+          {group==='Recovery' && <div className="mt-4 border-t border-base-300 pt-3">
+            <h3 className="mb-2 text-sm font-bold">{tx('Save Rate by Circle','Save Rate per Circle')}</h3>
+            {saveRateError ? <p role="alert" className="text-xs text-error">{tx('Circle Save Rate is unavailable.','Save Rate per Circle tidak tersedia.')}</p>
+              : loading ? <p className="text-xs opacity-60">{tx('Loading Save Rate…','Memuat Save Rate…')}</p>
+              : <div className="grid gap-2 sm:grid-cols-2">
+                  {saveRateRows.map(item=><div key={item.circle_name} className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-emerald-950">
+                    <p className="text-xs font-bold">{item.circle_name}</p>
+                    <p className="mt-1 text-2xl font-black tabular-nums">{item.save_rate_pct == null ? '—' : Number(item.save_rate_pct).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</p>
+                    <p className="mt-1 text-xs">{Number(item.saved_customers).toLocaleString('id-ID')} / {Number(item.engaged_customers).toLocaleString('id-ID')} {tx('customers saved','pelanggan terselamatkan')}</p>
+                  </div>)}
+                  {saveRateRows.length===0 && <p className="text-xs opacity-60">{tx('No Circle data for this period.','Tidak ada data Circle pada periode ini.')}</p>}
+                </div>}
+            <p className="mt-2 text-[11px] leading-relaxed text-base-content/60">{tx('Unique billing accounts paid after a Pre-Visit or Field Visit ÷ unique billing accounts with either activity in the selected period. Counted once per Circle, using current payment status and date.','Billing account unik yang lunas setelah Pra-Kunjungan atau Kunjungan Lapangan ÷ billing account unik dengan aktivitas pada periode terpilih. Dihitung sekali per Circle berdasarkan status dan tanggal pembayaran saat ini.')}</p>
+          </div>}
         </div>)}
       </section>
       <AgentProductivityReview
