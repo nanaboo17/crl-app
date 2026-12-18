@@ -462,18 +462,18 @@ export default function SuperadminReportsPage() {
           <h2 className="mb-3 text-sm font-black">{group==='Portfolio'?tx('Customer Portfolio','Portofolio Pelanggan'):group==='Field Activity'?tx('Field Activity','Aktivitas Lapangan'):group==='Recovery'?tx('Recovery Outcome','Hasil Pemulihan'):tx('Attendance','Kehadiran')}</h2>
           <div className="grid grid-cols-2 gap-3">{portfolioInfo.filter(k=>k.group===group).map(k=><div key={k.title} className="min-w-0 rounded-xl bg-base-200/60 p-3" title={k.description}><p className="text-xs font-semibold opacity-70">{k.title}</p><p className="mt-1 text-2xl font-black tabular-nums">{k.value == null ? '—' : k.value.toLocaleString('id-ID')}</p><p className="mt-1 text-[11px] leading-relaxed opacity-60">{k.description}</p></div>)}</div>
           {group==='Recovery' && <div className="mt-4 border-t border-base-300 pt-3">
-            <h3 className="mb-2 text-sm font-bold">{tx('Field Visit Save Rate by Circle','Visit Save Rate per Circle')}</h3>
+            <h3 className="mb-2 text-sm font-bold">{tx('Save by CRL by Circle','Save by CRL per Circle')}</h3>
             {saveRateError ? <p role="alert" className="text-xs text-error">{tx('Circle Save Rate is unavailable.','Save Rate per Circle tidak tersedia.')}</p>
               : loading ? <p className="text-xs opacity-60">{tx('Loading Save Rate…','Memuat Save Rate…')}</p>
               : <div className="grid gap-2 sm:grid-cols-2">
                   {saveRateRows.map(item=><div key={item.circle_name} className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-emerald-950">
                     <p className="text-xs font-bold">{item.circle_name}</p>
                     <p className="mt-1 text-2xl font-black tabular-nums">{item.save_rate_pct == null ? '—' : Number(item.save_rate_pct).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</p>
-                    <p className="mt-1 text-xs">{Number(item.saved_customers).toLocaleString('id-ID')} / {Number(item.engaged_customers).toLocaleString('id-ID')} {tx('customers saved','pelanggan terselamatkan')}</p>
+                    <p className="mt-1 text-xs">{Number(item.saved_customers).toLocaleString('id-ID')} / {Number(item.engaged_customers).toLocaleString('id-ID')} {tx('qualified contacts · saved by CRL','kontak berhasil · diselamatkan CRL')}</p>
                   </div>)}
                   {saveRateRows.length===0 && <p className="text-xs opacity-60">{tx('No Circle data for this period.','Tidak ada data Circle pada periode ini.')}</p>}
                 </div>}
-            <p className="mt-2 text-[11px] leading-relaxed text-base-content/60">{tx('Monthly Visit Save Rate: unique customers paid after a Field Visit in the month of the report end date ÷ unique customers field-visited in that month. Payments must be confirmed by the reporting cutoff. Pre-Visits are excluded; each billing account counts once per Circle.','Visit Save Rate bulanan: pelanggan unik yang lunas setelah Kunjungan Lapangan pada bulan tanggal akhir laporan ÷ pelanggan unik yang mendapat Kunjungan Lapangan pada bulan itu. Pembayaran harus terkonfirmasi sebelum batas akhir laporan. Pra-Kunjungan tidak dihitung; setiap billing account dihitung sekali per Circle.')}</p>
+            <p className="mt-2 text-[11px] leading-relaxed text-base-content/60">{tx('Monthly Save by CRL: unique customers who paid after meaningful CRL contact (confirmed connected call, met at a field visit, or Promise-to-Pay) ÷ unique customers with qualifying CRL contact in the report month. Payment must occur after the contact and by the reporting cutoff. Unsuccessful visits or unconnected calls do not qualify; count each billing account once per Circle.','Save by CRL bulanan: pelanggan unik yang bayar setelah kontak CRL yang berhasil (telepon tersambung dan terkonfirmasi, bertemu saat kunjungan, atau Promise-to-Pay) ÷ pelanggan unik dengan kontak CRL yang memenuhi syarat pada bulan laporan. Pembayaran harus setelah kontak dan sebelum batas akhir laporan. Kunjungan tanpa bertemu dan panggilan tidak tersambung tidak dihitung; setiap billing account dihitung sekali per Circle.')}</p>
           </div>}
         </div>)}
       </section>
