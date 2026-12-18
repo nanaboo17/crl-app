@@ -469,7 +469,7 @@ export default function SuperadminReportsPage() {
                   {saveRateRows.map(item=><div key={item.circle_name} className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-emerald-950">
                     <p className="text-xs font-bold">{item.circle_name}</p>
                     <p className="mt-1 text-2xl font-black tabular-nums">{item.save_rate_pct == null ? '—' : Number(item.save_rate_pct).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'}</p>
-                    <p className="mt-1 text-xs">{Number(item.saved_customers).toLocaleString('id-ID')} / {Number(item.engaged_customers).toLocaleString('id-ID')} {tx('qualified contacts · saved by CRL','kontak berhasil · diselamatkan CRL')}</p>
+                    <p className="mt-1 text-xs">{Number(item.saved_customers).toLocaleString('id-ID')} / {Number(item.engaged_customers).toLocaleString('id-ID')} {tx('saved / contacted','terselamatkan / dihubungi')}</p>
                   </div>)}
                   {saveRateRows.length===0 && <p className="text-xs opacity-60">{tx('No Circle data for this period.','Tidak ada data Circle pada periode ini.')}</p>}
                 </div>}
