@@ -473,7 +473,7 @@ export default function SuperadminReportsPage() {
                   </div>)}
                   {saveRateRows.length===0 && <p className="text-xs opacity-60">{tx('No Circle data for this period.','Tidak ada data Circle pada periode ini.')}</p>}
                 </div>}
-            <p className="mt-2 text-[11px] leading-relaxed text-base-content/60">{tx('Unique billing accounts paid after a Pre-Visit or Field Visit ÷ unique billing accounts with either activity in the selected period. Counted once per Circle, using current payment status and date.','Billing account unik yang lunas setelah Pra-Kunjungan atau Kunjungan Lapangan ÷ billing account unik dengan aktivitas pada periode terpilih. Dihitung sekali per Circle berdasarkan status dan tanggal pembayaran saat ini.')}</p>
+            <p className="mt-2 text-[11px] leading-relaxed text-base-content/60">{tx('Monthly Save Rate: unique customers paid after a Pre-Visit or Field Visit in the month of the report end date ÷ unique customers visited or pre-visited in that same month. Payments must also be within the reporting cutoff. Each billing account counts once per Circle.','Save Rate bulanan: jumlah pelanggan unik yang lunas setelah Pra-Kunjungan atau Kunjungan Lapangan pada bulan tanggal akhir laporan ÷ pelanggan unik yang dikunjungi atau dihubungi pada bulan yang sama. Pembayaran harus terjadi sebelum batas akhir laporan. Setiap billing account dihitung satu kali per Circle.')}</p>
           </div>}
         </div>)}
       </section>
