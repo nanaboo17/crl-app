@@ -179,7 +179,8 @@ export default function SuperadminReportsPage() {
         p_start_date: startDate, p_end_date: endDate,
         p_agent_email: agentEmail || null, p_organization: organization || null,
       }),
-    ])    if (request !== latestRequest.current) return
+    ])
+    if (request !== latestRequest.current) return
 
     let history = assignmentResult.error ? null : (assignmentResult.data?.[0] as MonthlyAssignmentHistory | undefined)
     let monthlyAssignmentError = assignmentResult.error
