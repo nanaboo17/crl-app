@@ -119,18 +119,23 @@ export default function SuperadminReportsPage() {
     setLoading(true)
     setError('')
 
-    const [agentResult, reportResult, weeklyResult, conversionResult, productivityResult, visitedResult, funnelResult, attendanceResult, assignmentResult, cohortResult, saveRateResult] = await Promise.all([
+    // Keep expensive report RPCs in small waves instead of firing all at once.
+    const [agentResult] = await Promise.all([
       supabase
         .from('agents')
         .select('email,agent_name,organization')
         .eq('role', 'agent')
         .eq('active', true)
         .order('agent_name'),
+    ])
+    const [reportResult] = await Promise.all([
       supabase.rpc('get_superadmin_report', {
         p_start_date: startDate,
         p_end_date: endDate,
         p_agent_email: agentEmail || null,
       }),
+    ])
+    const [weeklyResult, conversionResult] = await Promise.all([
       supabase.rpc('get_superadmin_weekly_report', {
         p_start_date: startDate,
         p_end_date: endDate,
@@ -139,17 +144,23 @@ export default function SuperadminReportsPage() {
       supabase.rpc('crl_circle_report_payment_conversions_v3', {
         p_start_date: startDate, p_end_date: endDate, p_agent_email: agentEmail || null,
       }),
+    ])
+    const [productivityResult] = await Promise.all([
       supabase.rpc('get_superadmin_agent_productivity', {
         p_start_date: startDate, p_end_date: endDate,
         p_agent_email: agentEmail || null,
         p_daily_visit_target: Number(dailyTarget)>0 ? Number(dailyTarget) : null,
       }),
+    ])
+    const [visitedResult, funnelResult] = await Promise.all([
       supabase.rpc('crl_report_visited_customer_counts', {
         p_start_date: startDate, p_end_date: endDate, p_agent_email: agentEmail || null,
       }),
       supabase.rpc('crl_agent_funnel_counts_v1', {
         p_start_date: startDate, p_end_date: endDate, p_agent_email: agentEmail || null,
       }),
+    ])
+    const [attendanceResult, assignmentResult] = await Promise.all([
       supabase.rpc('crl_report_attendance_breakdown_v1', {p_start_date:startDate,p_end_date:endDate,p_agent_email:agentEmail||null}),
       supabase.rpc('crl_monthly_assignment_counts_v1', {
         p_start_date: startDate,
@@ -157,15 +168,18 @@ export default function SuperadminReportsPage() {
         p_agent_email: agentEmail || null,
         p_case_month: assignmentCaseMonth ? `${assignmentCaseMonth}-01` : null,
       }),
+    ])
+    const [cohortResult] = await Promise.all([
       supabase.rpc('crl_superadmin_assignment_cohort_v1', {
         p_start_date: startDate, p_end_date: endDate, p_agent_email: agentEmail || null,
       }),
+    ])
+    const [saveRateResult] = await Promise.all([
       supabase.rpc('crl_circle_save_rate_v1', {
         p_start_date: startDate, p_end_date: endDate,
         p_agent_email: agentEmail || null, p_organization: organization || null,
       }),
-    ])
-    if (request !== latestRequest.current) return
+    ])    if (request !== latestRequest.current) return
 
     let history = assignmentResult.error ? null : (assignmentResult.data?.[0] as MonthlyAssignmentHistory | undefined)
     let monthlyAssignmentError = assignmentResult.error
@@ -499,7 +513,7 @@ export default function SuperadminReportsPage() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {(['Portfolio','Field Activity','Recovery','Attendance'] as const).map(group=><div key={group} className={`rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm ${group === 'Recovery' ? 'xl:col-span-3' : ''}`}>
           <h2 className="mb-3 text-sm font-black">{group==='Portfolio'?tx('Customer Portfolio','Portofolio Pelanggan'):group==='Field Activity'?tx('Field Activity','Aktivitas Lapangan'):group==='Recovery'?tx('Recovery Outcome','Hasil Pemulihan'):tx('Attendance','Kehadiran')}</h2>
-          <div className="grid grid-cols-2 gap-3">{portfolioInfo.filter(k=>k.group===group).map(k=><div key={k.title} className="min-w-0 rounded-xl bg-base-200/60 p-3" title={k.description}><p className="text-xs font-semibold opacity-70">{k.title}</p><p className="mt-1 text-2xl font-black tabular-nums">{k.value == null ? '—' : k.value.toLocaleString('id-ID')}</p><p className="mt-1 text-[11px] leading-relaxed opacity-60">{k.description}</p></div>)}</div>
+          <div className="grid grid-cols-2 gap-3">{portfolioInfo.filter(k=>k.group===group).map(k=><div key={k.title} className="min-w-0 rounded-xl bg-base-200/60 p-3" title={k.description}><p className="text-xs font-semibold opacity-70">{k.title}</p><p className="mt-1 text-2xl font-black tabular-nums">{k.value == null ? '—' : k.value.toLocaleString('id-ID')}</p></div>)}</div>
           {group==='Recovery' && <div className="mt-4 border-t border-base-300 pt-3">
             <h3 className="mb-2 text-sm font-bold">{tx('Save by CRL by Circle','Save by CRL per Circle')}</h3>
             {saveRateError ? <p role="alert" className="text-xs text-error">{tx('Circle Save Rate is unavailable.','Save Rate per Circle tidak tersedia.')}</p>
@@ -540,7 +554,7 @@ export default function SuperadminReportsPage() {
           <div className={styles.printMeta}><strong>{startDate} — {endDate}</strong><span>{organization || tx('All organizations','Semua organisasi')} · {agentEmail || tx('All agents','Semua agen')}</span><span>{tx('Reporting time zone','Zona waktu pelaporan')}: WIB (UTC+7)</span></div>
         </header>
         <h2>{tx('Performance overview','Ringkasan kinerja')}</h2>
-        <div className={styles.printMetrics}>{portfolioInfo.map(k=><article key={k.group+k.title}><small>{k.group}</small><b>{k.title}</b><strong>{k.value == null ? '—' : k.value.toLocaleString('id-ID')}</strong><span>{k.description}</span></article>)}</div>
+        <div className={styles.printMetrics}>{portfolioInfo.map(k=><article key={k.group+k.title}><small>{k.group}</small><b>{k.title}</b><strong>{k.value == null ? '—' : k.value.toLocaleString('id-ID')}</strong></article>)}</div>
         <h2>{tx('Agent performance and operational review','Kinerja agen dan evaluasi operasional')}</h2>
         <p className={styles.printNote}>{tx('Field activity and payment attribution follow the selected dates. Total visits include repeat visits.','Aktivitas dan atribusi pembayaran mengikuti tanggal yang dipilih. Total kunjungan termasuk kunjungan ulang.')}</p>
         <table className={styles.printTable}><thead><tr>{['Agent','PV unique','Visits','Visit unique','Met','P2P','Paid after activity','Paid Invoice (IDR)','Attend','On time','Late','Sick','Permission','No activity','Missing checkout','Gaps >3h'].map(h=><th key={h}>{h}</th>)}</tr></thead>
