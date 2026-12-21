@@ -78,8 +78,8 @@ export const superadminFaq: FAQEntry[] = [
   },
   {
     "category": "Upload & Data Management",
-    "question": "Siapa boleh upload pelanggan?",
-    "answer": "Upload massal tersedia untuk role berwenang, terutama National Superadmin."
+    "question": "Siapa yang memiliki akses untuk mengunggah data pelanggan?",
+    "answer": "Fitur Upload Customers hanya dapat diakses oleh National Superadmin. National Superadmin bertanggung jawab untuk mengunggah data pelanggan ke CRL Field App serta memastikan data yang diunggah telah sesuai dengan format dan ketentuan yang berlaku. Circle Superadmin dan Agent tidak memiliki akses untuk mengunggah data pelanggan secara massal."
   },
   {
     "category": "Upload & Data Management",
