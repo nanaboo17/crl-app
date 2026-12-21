@@ -7,6 +7,7 @@ import {
   Wrench,
   ClipboardList,
   FileBarChart2,
+  CircleHelp,
   LayoutDashboard,
   MapPin,
   MapPinned,
@@ -67,6 +68,7 @@ export const superadminConfig: ShellConfig = {
       { href: '/superadmin/leave', labelKey: 'nav.leave', icon: ClipboardList },
       { href: '/superadmin/reports', labelKey: 'nav.reports', icon: FileBarChart2 },
       { href: '/superadmin/cms', labelKey: 'nav.cms', icon: Settings2 },
+      { href: '/superadmin/faq', labelKey: 'nav.faq', icon: CircleHelp },
     ]),
   ],
 }
@@ -108,6 +110,7 @@ export const agentConfig: ShellConfig = {
       { href: '/agent/visits', labelKey: 'nav.visits', icon: MapPin },
       { href: '/agent/attendance/weekly', labelKey: 'nav.attendance', icon: CalendarCheck2 },
       { href: '/agent/leave', labelKey: 'nav.leave', icon: ClipboardList },
+      { href: '/agent/faq', labelKey: 'nav.faq', icon: CircleHelp },
     ]),
   ],
 }
