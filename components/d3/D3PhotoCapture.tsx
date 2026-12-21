@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Check, RefreshCw, UploadCloud, X } from 'lucide-react'
+import { useD3Translation } from '@/components/d3/useD3Translation'
 
 type Props = {
   label: string
