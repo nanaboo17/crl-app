@@ -48,8 +48,8 @@ export const superadminFaq: FAQEntry[] = [
   },
   {
     "category": "Agent Management",
-    "question": "Bagaimana menonaktifkan Agent resign?",
-    "answer": "Gunakan pengelolaan status yang tersedia dan periksa penugasan pelanggan yang perlu dialihkan."
+    "question": "Bagaimana cara menonaktifkan akun Agent yang resign?",
+    "answer": "Halaman: Superadmin → Agents → Edit Agent. Langkah-langkah: (1) Login sebagai Superadmin dan buka menu Agents. (2) Cari nama atau email Agent yang resign. (3) Klik nama Agent atau tombol Edit. (4) Pada halaman Edit Agent, cari bagian status akun (Active). (5) Matikan tombol Active agar akun menjadi Inactive. (6) Klik Save Changes untuk menyimpan. (7) Kembali ke halaman Agents dan pastikan statusnya Inactive. Penting: Sebelum menonaktifkan akun, periksa pelanggan yang masih ditugaskan. Jika diperlukan, alihkan pelanggan yang belum dikunjungi sesuai ketentuan assignment. Menonaktifkan Agent tidak otomatis memindahkan pelanggan; riwayat aktivitas sebelumnya tetap perlu dipertahankan."
   },
   {
     "category": "Agent Management",
