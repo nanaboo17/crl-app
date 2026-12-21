@@ -21,6 +21,7 @@ export const shellMessages = defineMessages({
   'nav.aria.superadmin': { en: 'Superadmin navigation', id: 'Navigasi superadmin' },
   'nav.aria.admin': { en: 'Admin navigation', id: 'Navigasi admin' },
   'nav.aria.agent': { en: 'Agent navigation', id: 'Navigasi agen' },
+  'nav.faq': { en: 'Help Center / FAQ', id: 'Pusat Bantuan / FAQ' },
   'nav.agents': { en: 'Agents', id: 'Agen' },
   'nav.territories': { en: 'Territories', id: 'Teritori' },
   'nav.customers': { en: 'Customers', id: 'Pelanggan' },
