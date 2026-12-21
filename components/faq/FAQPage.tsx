@@ -3,12 +3,11 @@
 import { useMemo, useState } from 'react'
 import { BookOpenText, CheckCircle2, ChevronDown, CircleHelp, HelpCircle, Search, ShieldCheck, Sparkles, Users, X } from 'lucide-react'
 import { useI18n } from '@/components/providers/i18n-provider'
-import { agentFaq, type FAQEntry } from './agent-faq'
-import { superadminFaq } from './superadmin-faq'
+import type { FAQEntry } from './agent-faq'
 
 type Audience = 'agent' | 'superadmin'
 
-export default function FAQPage({ audience }: { audience: Audience }) {
+export default function FAQPage({ audience, agentEntries, adminEntries = [] }: { audience: Audience; agentEntries: FAQEntry[]; adminEntries?: FAQEntry[] }) {
   const { locale } = useI18n()
   const isId = locale === 'id'
   const [tab, setTab] = useState<Audience>('agent')
@@ -19,7 +18,7 @@ export default function FAQPage({ audience }: { audience: Audience }) {
   // Never expose Superadmin FAQ in the Agent route. Authentication and role
   // enforcement are also performed by the existing server layouts.
   const allowedTab = audience === 'agent' ? 'agent' : tab
-  const entries: FAQEntry[] = allowedTab === 'agent' ? agentFaq : superadminFaq
+  const entries: FAQEntry[] = allowedTab === 'agent' ? agentEntries : adminEntries
   const categories = useMemo(() => [...new Set(entries.map(x => x.category))], [entries])
   const filtered = useMemo(() => {
     const term = search.trim().toLocaleLowerCase('id')
