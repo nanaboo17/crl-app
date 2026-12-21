@@ -24,7 +24,7 @@ export default function FAQPage({ audience, agentEntries, adminEntries = [] }: {
     const term = search.trim().toLocaleLowerCase('id')
     return entries.filter(x =>
       (category === 'all' || x.category === category) &&
-      (!term || [x.category, x.question, x.answer].some(part => part.toLocaleLowerCase('id').includes(term)))
+      (!term || [x.category, x.question, x.answer, x.page ?? '', ...(x.steps ?? []), x.note ?? ''].some(part => part.toLocaleLowerCase('id').includes(term)))
     )
   }, [entries, category, search])
 
@@ -134,7 +134,36 @@ export default function FAQPage({ audience, agentEntries, adminEntries = [] }: {
                   </span>
                   <ChevronDown aria-hidden="true" className={`mt-1 h-4 w-4 shrink-0 text-base-content/50 transition-transform ${opened ? 'rotate-180' : ''}`} />
                 </button>
-                {opened && <div className="border-t border-base-200 px-4 pb-4 pt-3 text-sm leading-7 text-base-content/75 sm:px-5 sm:pl-16">{entry.answer}</div>}
+                {opened && (
+                  <div className="space-y-4 border-t border-base-200 px-4 pb-5 pt-4 text-sm leading-relaxed text-base-content/80 sm:px-5 sm:pl-16">
+                    {entry.page && (
+                      <div className="rounded-lg border border-primary/15 bg-primary/5 px-4 py-3">
+                        <p className="mb-1 text-xs font-bold uppercase tracking-wide text-primary">{isId ? 'Halaman' : 'Page'}</p>
+                        <p className="font-semibold text-base-content">{entry.page}</p>
+                      </div>
+                    )}
+                    <p>{entry.answer}</p>
+                    {entry.steps && entry.steps.length > 0 && (
+                      <div>
+                        <h3 className="mb-3 font-bold text-base-content">{isId ? 'Langkah-langkah' : 'Steps'}</h3>
+                        <ol className="space-y-3">
+                          {entry.steps.map((step, stepIndex) => (
+                            <li key={stepIndex} className="flex items-start gap-3">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-extrabold text-primary">{stepIndex + 1}</span>
+                              <span className="min-w-0 flex-1 pt-0.5">{step}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+                    {entry.note && (
+                      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/20 dark:text-amber-100">
+                        <p className="mb-1 text-xs font-extrabold uppercase tracking-wide">{isId ? 'Catatan penting' : 'Important note'}</p>
+                        <p>{entry.note}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )
           })}
