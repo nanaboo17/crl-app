@@ -1,4 +1,4 @@
-export type FAQEntry = { category: string; question: string; answer: string }
+export type FAQEntry = { category: string; question: string; answer: string; page?: string; steps?: string[]; note?: string }
 
 export const agentFaq: FAQEntry[] = [
   {
